@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新标签页</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 20px 12vh;
+      background: #fafafa;
+      color: #232426;
+      font: 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    main { width: min(100%, 600px); min-width: 0; text-align: center; }
+    #clock {
+      font-size: clamp(60px, 11vh, 92px);
+      font-weight: 400;
+      letter-spacing: -.035em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    #date { margin-top: 8px; color: #707176; letter-spacing: .03em; }
+    form {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: clamp(24px, 5.5vh, 46px) 0 clamp(20px, 4vh, 36px);
+      padding: 0 17px 0 20px;
+      height: 56px;
+      border: 1px solid #dedfe2;
+      border-radius: 15px;
+      background: white;
+      color: #74767b;
+      box-shadow: 0 2px 4px #15171b05, 0 6px 20px #15171b06;
+    }
+    form:focus-within { border-color: #c5c6ca; box-shadow: 0 2px 5px #15171b08, 0 6px 24px #15171b0a; }
+    input, select { font: inherit; background: transparent; color: inherit; border: 0; }
+    input { flex: 1; min-width: 0; height: 100%; outline: none; color: #232426; font-size: 16px; }
+    input::placeholder { color: #898b90; }
+    .engine { position: relative; display: flex; align-items: center; border-left: 1px solid #e4e4e6; }
+    select {
+      appearance: none;
+      field-sizing: content;
+      cursor: pointer;
+      padding: 2px 20px 2px 16px;
+      font-size: 13px;
+      color: #5b5d62;
+    }
+    .engine svg { position: absolute; right: 0; pointer-events: none; }
+    nav { display: flex; justify-content: center; gap: clamp(2px, 2vw, 24px); }
+    a {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      width: 76px;
+      padding: 6px 0;
+      color: #53555a;
+      text-decoration: none;
+      font-size: 12px;
+    }
+    a span {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: #eff0f2;
+      transition: background .15s;
+    }
+    a:hover span { background: #e4e5e8; }
+    a:active span { background: #dcdde0; }
+    img { width: 23px; height: 23px; }
+    @media (max-width: 440px) {
+      form { gap: 8px; padding: 0 10px; height: 48px; }
+      input { font-size: 14px; }
+      select { padding-left: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div id="clock">00:00</div>
+    <div id="date"></div>
+    <form id="search-form" role="search">
+      <svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.9" />
+        <path d="M10.6 10.6L14 14" />
+      </svg>
+      <input type="text" id="search-input" placeholder="搜索或输入网址" aria-label="搜索或输入网址" autocomplete="off" spellcheck="false" autofocus />
+      <div class="engine">
+        <select id="engine-select" aria-label="搜索引擎">
+          <option value="bing">Bing</option>
+          <option value="google">Google</option>
+          <option value="baidu">百度</option>
+          <option value="ddg">DuckDuckGo</option>
+        </select>
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3.5 6 8 10.5 12.5 6" />
+        </svg>
+      </div>
+    </form>
+    <nav aria-label="快捷访问">
+      <a href="https://www.google.com"><span><img src="./icons/google.ico" alt="" /></span>Google</a>
+      <a href="https://www.bing.com"><span><img src="./icons/bing.ico" alt="" /></span>Bing</a>
+      <a href="https://github.com"><span><img src="./icons/github.ico" alt="" /></span>GitHub</a>
+      <a href="./test-page.html" title="行为检测诊断">
+        <span>
+          <svg viewBox="0 0 16 16" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5.5 2h5M6.5 2v4l-4 6.2A1.2 1.2 0 0 0 3.5 14h9a1.2 1.2 0 0 0 1-1.8L9.5 6V2M5 9h6" />
+          </svg>
+        </span>诊断
+      </a>
+    </nav>
+  </main>
+
+  <script>
+    const ENGINES = {
+      bing: 'https://www.bing.com/search?q=',
+      google: 'https://www.google.com/search?q=',
+      baidu: 'https://www.baidu.com/s?wd=',
+      ddg: 'https://duckduckgo.com/?q='
+    };
+
+    const clockEl = document.getElementById('clock');
+    const dateEl = document.getElementById('date');
+    const form = document.getElementById('search-form');
+    const input = document.getElementById('search-input');
+    const engineSelect = document.getElementById('engine-select');
+
+    function updateTime() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      clockEl.textContent = `${h}:${m}`;
+      const weekday = now.toLocaleDateString('zh-CN', { weekday: 'long' });
+      dateEl.textContent = `${now.getMonth() + 1}月${now.getDate()}日　${weekday}`;
+    }
+
+    updateTime();
+    setInterval(updateTime, 15000);
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+
+      if (q === 'stealth://test') {
+        window.location.href = './test-page.html';
+        return;
+      }
+      if (/^https?:\/\//i.test(q)) {
+        window.location.href = q;
+        return;
+      }
+      if (/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+([/?#:].*)?$/.test(q)) {
+        window.location.href = 'https://' + q;
+        return;
+      }
+      const base = ENGINES[engineSelect.value] || ENGINES.bing;
+      window.location.href = base + encodeURIComponent(q);
+    });
+  </script>
+</body>
+</html>

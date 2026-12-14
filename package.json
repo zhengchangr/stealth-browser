@@ -1,0 +1,13 @@
+{
+  "name": "stealth-privacy-browser",
+  "version": "1.0.0",
+  "description": "High-privacy anti-detection desktop browser for macOS",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "build:mac": "bash scripts/build-mac-app.sh"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}

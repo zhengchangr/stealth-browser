@@ -1,0 +1,235 @@
+'use strict';
+
+const crypto = require('crypto');
+const { Menu } = require('electron');
+const { buildStealthScript } = require('./stealth-script');
+
+class StealthInjector {
+  constructor(webContents, getConfig, onBrowserAction) {
+    this.wc = webContents;
+    this.getConfig = getConfig;
+    this.onBrowserAction = onBrowserAction || (() => {});
+    this.updateKey = '__st_' + crypto.randomBytes(8).toString('hex');
+    this.scriptIdentifier = null;
+    this.attached = false;
+
+    this._setupInputInterception();
+    this._setupNativeContextMenu();
+  }
+
+  async attach() {
+    if (this.attached || this.wc.isDestroyed()) return;
+    try {
+      // Ensure a renderer process exists before sending CDP commands
+      if (!this.wc.getURL()) {
+        await this.wc.loadURL('about:blank');
+      }
+      this.wc.debugger.attach('1.3');
+      this.attached = true;
+      await this.wc.debugger.sendCommand('Page.enable');
+      await this._installDocumentScript();
+
+      this.wc.debugger.on('detach', () => {
+        this.attached = false;
+        this.scriptIdentifier = null;
+      });
+    } catch (err) {
+      // Fallback: if DevTools is manually opened on this tab, debugger may detach
+      console.warn('[StealthInjector] CDP attach note:', err.message);
+    }
+  }
+
+  async _installDocumentScript() {
+    if (!this.attached || this.wc.isDestroyed()) return;
+    const cfg = this.getConfig();
+    const source = buildStealthScript(cfg, this.updateKey);
+
+    try {
+      if (this.scriptIdentifier) {
+        await this.wc.debugger.sendCommand('Page.removeScriptToEvaluateOnNewDocument', {
+          identifier: this.scriptIdentifier
+        });
+        this.scriptIdentifier = null;
+      }
+      const res = await this.wc.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', {
+        source
+      });
+      this.scriptIdentifier = res && res.identifier ? res.identifier : null;
+    } catch (err) {
+      console.warn('[StealthInjector] Failed to install document script:', err.message);
+    }
+  }
+
+  async syncConfig() {
+    if (this.wc.isDestroyed()) return;
+    const cfg = this.getConfig();
+
+    // Update future navigations & iframes
+    if (this.attached) {
+      await this._installDocumentScript();
+      // Live-update current document immediately
+      try {
+        await this.wc.debugger.sendCommand('Runtime.evaluate', {
+          expression: `if (typeof window[${JSON.stringify(this.updateKey)}] === 'function') { window[${JSON.stringify(this.updateKey)}](${JSON.stringify(cfg)}); }`,
+          silent: true
+        });
+      } catch (_) {}
+    } else {
+      // Fallback via executeJavaScript if debugger is detached
+      try {
+        await this.wc.executeJavaScript(
+          `if (typeof window[${JSON.stringify(this.updateKey)}] === 'function') { window[${JSON.stringify(this.updateKey)}](${JSON.stringify(cfg)}); }`,
+          true
+        );
+      } catch (_) {}
+    }
+  }
+
+  _setupInputInterception() {
+    this.wc.on('before-input-event', (event, input) => {
+      const cfg = this.getConfig();
+      const isMac = process.platform === 'darwin';
+      const primaryMod = isMac ? input.meta : input.control;
+      const key = (input.key || '').toLowerCase();
+
+      // 1. Native clipboard shortcuts handled silently at engine level
+      if (cfg.clipboard && primaryMod && !input.alt) {
+        if (key === 'c' || key === 'x' || key === 'v' || key === 'a') {
+          event.preventDefault();
+          if (input.type === 'keyDown') {
+            if (key === 'c') this.wc.copy();
+            else if (key === 'x') this.wc.cut();
+            else if (key === 'v') this.wc.paste();
+            else if (key === 'a') this.wc.selectAll();
+          }
+          return;
+        }
+      }
+
+      // 1b. Browser shell shortcuts (handled natively, invisible to webpage)
+      if (primaryMod && !input.alt && input.type === 'keyDown') {
+        if (key === 't') {
+          event.preventDefault();
+          this.onBrowserAction('new-tab');
+          return;
+        }
+        if (key === 'w') {
+          event.preventDefault();
+          this.onBrowserAction('close-tab');
+          return;
+        }
+        if (key === 'r') {
+          event.preventDefault();
+          this.onBrowserAction('reload');
+          return;
+        }
+        if (key === 'l') {
+          event.preventDefault();
+          this.onBrowserAction('focus-url');
+          return;
+        }
+        if (key === 'q') {
+          event.preventDefault();
+          this.onBrowserAction('quit');
+          return;
+        }
+        if (key === '[') {
+          event.preventDefault();
+          this.onBrowserAction('back');
+          return;
+        }
+        if (key === ']') {
+          event.preventDefault();
+          this.onBrowserAction('forward');
+          return;
+        }
+      }
+
+      // 2. Intercept browser/OS shortcuts so the page never receives them
+      if (cfg.shortcuts) {
+        const isFunctionKey = /^f([1-9]|1[0-2])$/.test(key);
+        const isModifierOnly = key === 'meta' || key === 'control' || key === 'alt';
+        const isSensitiveCombo =
+          input.meta ||
+          input.control ||
+          input.alt ||
+          key === 'escape' ||
+          key === 'printscreen' ||
+          isFunctionKey ||
+          isModifierOnly;
+
+        if (isSensitiveCombo) {
+          // Let Electron's application menu / browser shortcuts still work when we forward them,
+          // while preventing the web page renderer from seeing the raw key events.
+          event.preventDefault();
+        }
+      }
+    });
+  }
+
+  _setupNativeContextMenu() {
+    this.wc.on('context-menu', (_event, params) => {
+      const template = [];
+
+      if (params.selectionText) {
+        template.push({
+          label: '复制',
+          click: () => this.wc.copy()
+        });
+      }
+
+      if (params.isEditable) {
+        template.push(
+          { label: '剪切', click: () => this.wc.cut() },
+          { label: '复制', click: () => this.wc.copy() },
+          { label: '粘贴', click: () => this.wc.paste() },
+          { label: '全选', click: () => this.wc.selectAll() }
+        );
+      }
+
+      if (params.linkURL) {
+        if (template.length > 0) template.push({ type: 'separator' });
+        template.push({
+          label: '复制链接地址',
+          click: () => {
+            const { clipboard } = require('electron');
+            clipboard.writeText(params.linkURL);
+          }
+        });
+      }
+
+      if (template.length > 0) template.push({ type: 'separator' });
+
+      template.push(
+        {
+          label: '返回',
+          enabled: this.wc.navigationHistory.canGoBack(),
+          click: () => this.wc.navigationHistory.goBack()
+        },
+        {
+          label: '前进',
+          enabled: this.wc.navigationHistory.canGoForward(),
+          click: () => this.wc.navigationHistory.goForward()
+        },
+        {
+          label: '重新加载',
+          click: () => this.wc.reload()
+        }
+      );
+
+      const menu = Menu.buildFromTemplate(template);
+      menu.popup();
+    });
+  }
+
+  destroy() {
+    if (this.attached && !this.wc.isDestroyed()) {
+      try {
+        this.wc.debugger.detach();
+      } catch (_) {}
+    }
+    this.attached = false;
+  }
+}
+
+module.exports = { StealthInjector };
