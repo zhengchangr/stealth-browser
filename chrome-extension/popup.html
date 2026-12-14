@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>StealthGuard</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --subtle: #f8f9fc;
+      --border: #dfe3ea;
+      --text: #1f1f1f;
+      --text-2: #5f6368;
+      --accent: #0b57d0;
+      --accent-bg: #d3e3fd;
+      --green: #137333;
+      --green-bg: #e6f4ea;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 356px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .header {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #eef0f4;
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; }
+    .title { font-size: 14.5px; font-weight: 600; }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    .header-actions { display: flex; gap: 6px; }
+
+    .top-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .top-btn:hover { background: #f1f3f4; }
+    .top-btn.ai { background: var(--accent-bg); border-color: transparent; color: var(--accent); }
+    .top-btn.ai:hover { background: #c2d7fa; }
+
+    .body {
+      max-height: 460px;
+      overflow-y: auto;
+      padding: 10px 14px 14px;
+    }
+
+    .quick-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pill-btn {
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .pill-btn:hover { background: #f1f3f4; }
+    .pill-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .sec-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin: 10px 4px 6px;
+    }
+    .card {
+      border: 1px solid #e6e9ef;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      border-bottom: 1px solid #f1f3f4;
+      cursor: pointer;
+    }
+    .row:last-child { border-bottom: none; }
+    .row.indented { padding-left: 22px; background: var(--subtle); }
+    .row-info { flex: 1; min-width: 0; }
+    .row-title { font-size: 12.5px; font-weight: 500; }
+    .row-desc { font-size: 11px; color: var(--text-2); margin-top: 1px; }
+
+    .switch {
+      appearance: none;
+      width: 34px;
+      height: 20px;
+      border-radius: 999px;
+      background: #bdc1c6;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s;
+    }
+    .switch:checked { background: var(--accent); }
+    .switch:checked::after { transform: translateX(14px); }
+
+    .dim-box {
+      padding: 9px 12px;
+      background: var(--subtle);
+      border-top: 1px solid #f1f3f4;
+    }
+    .dim-box.disabled { opacity: 0.45; pointer-events: none; }
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .preset-btn {
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .custom-dim { display: flex; align-items: center; gap: 6px; }
+    .custom-dim input {
+      width: 72px;
+      height: 26px;
+      padding: 0 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .mini-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12px;
+      cursor: pointer;
+      margin-left: auto;
+    }
+    .mini-btn:hover { background: #f1f3f4; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-left">
+      <svg viewBox="0 0 18 18" width="18" height="18" fill="none">
+        <path d="M9 1.8L3 4.2v4.4c0 3.7 2.5 6.4 6 7.4 3.5-1 6-3.7 6-7.4V4.2L9 1.8z" fill="#34a853" />
+        <path d="M6.4 9.1l1.8 1.8 3.5-3.6" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="title">StealthGuard</span>
+      <span class="badge" id="shield-count">7/7</span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="top-btn ai" id="btn-open-ai" title="打开 DeepSeek AI 侧边栏 (⇧⌘A)">
+        <img src="icons/deepseek-color.svg" width="14" height="14" alt="" />
+        <span>DeepSeek</span>
+      </button>
+      <button type="button" class="top-btn" id="btn-open-test" title="打开行为检测诊断页">诊断</button>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="quick-bar">
+      <button type="button" class="pill-btn primary" id="btn-enable-all">全部开启</button>
+      <button type="button" class="pill-btn" id="btn-disable-all">全部暂停</button>
+    </div>
+
+    <div class="sec-label">页面与焦点</div>
+    <div class="card">
+      <label class="row">
+        <div class="row-info">
+          <div class="row-title">标签页可见性</div>
+          <div class="row-desc">切标签页或最小化时始终显示可见</div>
+        </div>
+        <input type="checkbox" class="switch" data-key="tabVisibility" checked />
+      </label>
+      <label class="row">
+        <div class="row-info">
+          <div class="row-title">窗口焦点</div>
+          <div class="row-desc">切应用或窗口失焦时仍认为已聚焦</div>
+        </div>
+        <input type="checkbox" class="switch" data-key="windowFocus" checked />
+      </label>
+      <label class="row">
+        <div class="row-info">
+          <div class="row-title">退出全屏无感知</div>
+          <div class="row-desc">退出全屏时不向页面发送变化通知</div>
+        </div>
+        <input type="checkbox" class="switch" data-key="fullscreen" checked />
+      </label>
+      <label class="row indented">
+        <div class="row-info">
+          <div class="row-title">始终报告为全屏</div>
+          <div class="row-desc">未全屏时页面也读取为全屏状态</div>
+        </div>
+        <input type="checkbox" class="switch" data-key="alwaysFullscreen" />
+      </label>
+    </div>
+
+    <div class="sec-label">窗口尺寸与分屏</div>
+    <div class="card">
+      <label class="row">
+        <div class="row-info">
+          <div class="row-title">窗口尺寸伪装</div>
+          <div class="row-desc">分屏缩放不触发 resize，固定上报分辨率</div>
+        </div>
+        <input type="checkbox" class="switch" data-key="windowResize" checked />
+      </label>
+      <div class="dim-box" id="dim-box">
+        <div class="preset-row">
+          <button type="button" class="preset-btn" data-w="1920" data-h="1080">1920×1080</button>
+          <button type="button" class="preset-btn" data-w="1440" data-h="900">1440×900</button>
+          <button type="button" class="preset-btn" data-w="2560" data-h="1440">2560×1440</button>
+        </div>
+        <div class="custom-dim">
+          <input type="number" id="spoof-w" min="800" max="7680" value="1920" />
+          <span>×</span>
+          <input type="number" id="spoof-h" min="600" max="4320" value="1080" />
+          <button type="button" class="mini-btn" id="btn-apply-dim">应用</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-label">交互与快捷键</div>
+    <div class="card">
+      <label class="row">
+        <div class="row-info">
+          <div class="row-title">右键菜单防护</div>
+          <div class="row-desc">阻止页面劫持右键菜单</div>
+        </div>
+        <input type="checkbox" class="switch" data-key="contextMenu" checked />
+      </label>
+      <label class="row">
+        <div class="row-info">
+          <div class="row-title">剪贴板防护</div>
+          <div class="row-desc">阻止页面监听复制、剪切、粘贴与全选</div>
+        </div>
+        <input type="checkbox" class="switch" data-key="clipboard" checked />
+      </label>
+      <label class="row">
+        <div class="row-info">
+          <div class="row-title">快捷键防护</div>
+          <div class="row-desc">阻止页面捕获 ⌘/Ctrl/Alt、Esc 与 F1–F12</div>
+        </div>
+        <input type="checkbox" class="switch" data-key="shortcuts" checked />
+      </label>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

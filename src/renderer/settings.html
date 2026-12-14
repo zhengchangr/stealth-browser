@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>设置</title>
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --surface: #ffffff;
+      --header-bg: #ffffff;
+      --text: #202124;
+      --text-2: #5f6368;
+      --border: #dadce0;
+      --divider: #e8eaed;
+      --hover: rgba(32, 33, 36, 0.06);
+      --accent: #1a73e8;
+      --accent-hover: #1765cc;
+      --accent-soft: #e8f0fe;
+      --accent-text: #1967d2;
+      --search-bg: #f1f3f4;
+      --card-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+      --danger: #d93025;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #202124;
+      --surface: #292a2d;
+      --header-bg: #202124;
+      --text: #e8eaed;
+      --text-2: #9aa0a6;
+      --border: #3c4043;
+      --divider: #3c4043;
+      --hover: rgba(255, 255, 255, 0.07);
+      --accent: #8ab4f8;
+      --accent-hover: #aecbfa;
+      --accent-soft: rgba(138, 180, 248, 0.16);
+      --accent-text: #8ab4f8;
+      --search-bg: #292a2d;
+      --card-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.45), 0 1px 3px 1px rgba(0, 0, 0, 0.3);
+      --danger: #f28b82;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================================================
+       Sticky Chrome Settings Top Header (56px)
+       ========================================================================= */
+    .settings-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 56px;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--divider);
+      display: grid;
+      grid-template-columns: 250px 1fr 250px;
+      align-items: center;
+      padding: 0 20px;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .search-wrap {
+      justify-self: center;
+      width: min(680px, 100%);
+      height: 40px;
+      border-radius: 20px;
+      background: var(--search-bg);
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 10px;
+      transition: background 0.12s, box-shadow 0.12s;
+    }
+
+    .search-wrap:focus-within {
+      background: var(--surface);
+      box-shadow: 0 1px 6px rgba(32, 33, 36, 0.24);
+    }
+
+    .search-wrap input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+    }
+
+    .search-wrap input::placeholder {
+      color: var(--text-2);
+    }
+
+    /* =========================================================================
+       Main 2-Column Chrome Settings Layout
+       ========================================================================= */
+    .settings-shell {
+      display: flex;
+      min-height: calc(100vh - 56px);
+    }
+
+    /* Left Navigation Rail (250px) */
+    .settings-nav {
+      position: sticky;
+      top: 56px;
+      height: calc(100vh - 56px);
+      width: 250px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      padding: 12px 12px 24px 0;
+    }
+
+    .nav-item {
+      width: 100%;
+      height: 40px;
+      padding: 0 16px 0 24px;
+      border: none;
+      border-radius: 0 20px 20px 0;
+      background: transparent;
+      color: var(--text-2);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.1s, color 0.1s;
+    }
+
+    .nav-item:hover {
+      background: var(--hover);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .nav-item svg {
+      flex-shrink: 0;
+    }
+
+    .nav-sep {
+      height: 1px;
+      background: var(--divider);
+      margin: 8px 12px 8px 24px;
+    }
+
+    /* Center Content Column */
+    .settings-main {
+      flex: 1;
+      min-width: 0;
+      padding: 20px 28px 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .section-block {
+      width: min(680px, 100%);
+      margin-bottom: 24px;
+      scroll-margin-top: 76px;
+    }
+
+    .section-block[hidden] {
+      display: none;
+    }
+
+    .section-heading {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      margin: 0 0 12px 4px;
+    }
+
+    /* Chrome Material Settings Card */
+    .card {
+      background: var(--surface);
+      border-radius: 8px;
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+    }
+
+    .row {
+      min-height: 52px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .row:last-child {
+      border-bottom: none;
+    }
+
+    .row.clickable {
+      cursor: pointer;
+    }
+
+    .row.clickable:hover {
+      background: var(--hover);
+    }
+
+    .row-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .row-icon {
+      color: var(--text-2);
+      flex-shrink: 0;
+      display: inline-flex;
+    }
+
+    .row-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .row-title {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text);
+    }
+
+    .row-sub {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
+
+    /* Controls */
+    .cr-select {
+      height: 32px;
+      min-width: 150px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+    .cr-select:focus { border-color: var(--accent); }
+
+    .cr-input {
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .cr-input:focus { border-color: var(--accent); }
+
+    .cr-btn {
+      height: 32px;
+      padding: 0 16px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .cr-btn:hover { background: var(--accent-soft); }
+
+    .cr-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .cr-btn.primary {
+      color: #202124;
+    }
+    .cr-btn.primary:hover { background: var(--accent-hover); }
+
+    .cr-btn.danger {
+      color: var(--danger);
+      border-color: var(--border);
+    }
+
+    /* Chrome Material Toggle Switch */
+    .cr-toggle {
+      appearance: none;
+      width: 34px;
+      height: 18px;
+      border-radius: 999px;
+      background: #bdc1c6;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    html[data-theme="dark"] .cr-toggle { background: #5f6368; }
+
+    .cr-toggle::after {
+      content: "";
+      position: absolute;
+      top: 1px;
+      left: 1px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s;
+    }
+
+    .cr-toggle:checked {
+      background: var(--accent);
+    }
+    .cr-toggle:checked::after {
+      transform: translateX(16px);
+    }
+
+    /* Profile Banner */
+    .profile-avatar-lg {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    /* Theme Color Swatches inside Appearance */
+    .theme-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .swatch-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 2px;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .swatch-btn.active {
+      border-color: var(--accent);
+    }
+    .swatch-dot {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+
+    /* Custom Dimension Controls */
+    .dim-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .dim-inline input {
+      width: 78px;
+    }
+
+    /* DeepSeek Form inside Settings */
+    .form-stack {
+      padding: 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-bottom: 1px solid var(--divider);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+    .form-grid label {
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    /* About Chrome Banner */
+    .about-banner {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px;
+      border-bottom: 1px solid var(--divider);
+    }
+    .chrome-wheel {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+    .about-name {
+      font-size: 18px;
+      font-weight: 500;
+    }
+    .about-status {
+      font-size: 13px;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #323232;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 100;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      .settings-header { grid-template-columns: 120px 1fr 20px; }
+      .settings-nav { width: 200px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Chrome Settings Header -->
+  <header class="settings-header">
+    <div class="header-title">
+      <img src="./icons/app-icon.png" width="24" height="24" style="border-radius:6px;" alt="" />
+      <span>设置</span>
+    </div>
+    <div class="search-wrap">
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" style="color:var(--text-2)">
+        <circle cx="8.8" cy="8.8" r="5.5" />
+        <path d="M13 13l4 4" />
+      </svg>
+      <input type="text" id="settings-search" placeholder="搜索设置" autocomplete="off" spellcheck="false" />
+    </div>
+    <div></div>
+  </header>
+
+  <div class="settings-shell">
+    <!-- Left Navigation Sidebar (Exact Chrome Sections) -->
+    <nav class="settings-nav" id="settings-nav">
+      <button type="button" class="nav-item active" data-target="sec-you">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="7" r="3.2"/><path d="M4.5 16.2c0-2.7 2.4-4.5 5.5-4.5s5.5 1.8 5.5 4.5"/></svg>
+        <span>个人资料与隐私</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-autofill">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7.5" cy="10" r="3"/><path d="M10.5 10H17M14.5 10v2.5"/></svg>
+        <span>自动填充和密码</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-privacy">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 2.5L4 5v4.6c0 3.8 2.6 6.6 6 7.8 3.4-1.2 6-4 6-7.8V5l-6-2.5z"/></svg>
+        <span>隐私和安全</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-performance">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 13.5a6.8 6.8 0 1 1 13 0"/><path d="M10 12.5l3.2-3.5"/></svg>
+        <span>性能</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-appearance">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.8"/><circle cx="7.5" cy="8.5" r="1" fill="currentColor"/><circle cx="10" cy="6.8" r="1" fill="currentColor"/><circle cx="12.5" cy="8.5" r="1" fill="currentColor"/></svg>
+        <span>外观</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-search">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.8" cy="8.8" r="5.3"/><path d="M12.8 12.8L16.5 16.5"/></svg>
+        <span>搜索引擎</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-startup">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3.5v6"/><path d="M6.2 5.7a5.8 5.8 0 1 0 7.6 0"/></svg>
+        <span>启动时</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-ai">
+        <img src="./icons/deepseek-color.svg" width="18" height="18" alt="" />
+        <span>DeepSeek AI</span>
+      </button>
+
+      <div class="nav-sep"></div>
+
+      <button type="button" class="nav-item" data-target="sec-languages">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="6.8"/><ellipse cx="10" cy="10" rx="3" ry="6.8"/><path d="M3.5 10h13"/></svg>
+        <span>语言</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-downloads">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5v9M6.5 9.5L10 13l3.5-3.5M4 15.8h12"/></svg>
+        <span>下载内容</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-system">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="9.5" rx="1.5"/><path d="M7.5 16.5h5M10 13.5v3"/></svg>
+        <span>系统</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-reset">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 10a5.5 5.5 0 1 1 1.5 3.8"/><path d="M4.5 6.5V10H8"/></svg>
+        <span>重置设置</span>
+      </button>
+      <button type="button" class="nav-item" data-target="sec-about">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.8"/><path d="M10 9v4.2M10 6.8h.01" stroke-linecap="round"/></svg>
+        <span>关于 StealthBrowser</span>
+      </button>
+    </nav>
+
+    <!-- Main Settings Content -->
+    <main class="settings-main" id="settings-main">
+      <!-- 1. 你与 Google -->
+      <section class="section-block" id="sec-you" data-keywords="你与 google 同步 配置文件 账号 无痕">
+        <h2 class="section-heading">个人资料与隐私</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-left">
+              <div class="profile-avatar-lg">S</div>
+              <div class="row-info">
+                <div class="row-title" style="font-size:14px;font-weight:500;">Stealth 无痕配置文件</div>
+                <div class="row-sub">纯内存会话模式 · 本地数据不上传、关闭即清除</div>
+              </div>
+            </div>
+            <button type="button" class="cr-btn" id="btn-open-privacy-panel">隐私防护面板</button>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">StealthBrowser 名称和头像</div>
+              <div class="row-sub">自定义此个人资料的外观主题与配色</div>
+            </div>
+            <button type="button" class="cr-btn" onclick="document.getElementById('sec-appearance').scrollIntoView({behavior:'smooth'})">自定义</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 自动填充和密码 -->
+      <section class="section-block" id="sec-autofill" data-keywords="自动填充 密码 付款方式 地址">
+        <h2 class="section-heading">自动填充和密码</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">密码管理器</div>
+              <div class="row-sub">当前为无痕内存模式，不会在磁盘保存任何站点密码</div>
+            </div>
+            <span style="color:var(--text-2);font-size:12px;">已隔离</span>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">地址和更多信息</div>
+              <div class="row-sub">不向第三方网页自动填充个人信息</div>
+            </div>
+            <span style="color:var(--text-2);font-size:12px;">已关闭</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 隐私和安全 -->
+      <section class="section-block" id="sec-privacy" data-keywords="隐私 安全 删除浏览数据 cookie 缓存 防检测 可见性 焦点 全屏 分屏 尺寸 右键 剪贴板 快捷键">
+        <h2 class="section-heading">隐私和安全</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">删除浏览数据</div>
+              <div class="row-sub">立即清除本次会话的浏览记录、Cookie、缓存和站点数据</div>
+            </div>
+            <button type="button" class="cr-btn danger" id="btn-clear-browsing-data">删除数据</button>
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">标签页可见性防护</div>
+              <div class="row-sub">切标签页或最小化窗口时，网页始终读取为可见状态</div>
+            </div>
+            <input type="checkbox" class="cr-toggle" data-stealth="tabVisibility" checked />
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">窗口焦点防护</div>
+              <div class="row-sub">切换应用或窗口失焦时，网页仍认为处于聚焦状态</div>
+            </div>
+            <input type="checkbox" class="cr-toggle" data-stealth="windowFocus" checked />
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">退出全屏无感知</div>
+              <div class="row-sub">退出全屏时不向网页派发 fullscreenchange 事件</div>
+            </div>
+            <input type="checkbox" class="cr-toggle" data-stealth="fullscreen" checked />
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">始终报告为全屏</div>
+              <div class="row-sub">未进入全屏时，网页也始终读取为全屏状态</div>
+            </div>
+            <input type="checkbox" class="cr-toggle" data-stealth="alwaysFullscreen" />
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">窗口尺寸与分屏伪装</div>
+              <div class="row-sub">分屏或缩放窗口时不触发 resize，固定向页面上报伪装分辨率</div>
+            </div>
+            <input type="checkbox" class="cr-toggle" data-stealth="windowResize" checked />
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">伪装分辨率 (宽 × 高)</div>
+              <div class="row-sub">开启窗口尺寸伪装时向网页上报的尺寸</div>
+            </div>
+            <div class="dim-inline">
+              <input type="number" class="cr-input" id="set-spoof-w" min="800" max="7680" value="1920" />
+              <span>×</span>
+              <input type="number" class="cr-input" id="set-spoof-h" min="600" max="4320" value="1080" />
+              <button type="button" class="cr-btn" id="btn-save-dim">应用</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">右键菜单防护</div>
+              <div class="row-sub">使用原生系统右键菜单，阻止网页劫持 contextmenu</div>
+            </div>
+            <input type="checkbox" class="cr-toggle" data-stealth="contextMenu" checked />
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">剪贴板防护</div>
+              <div class="row-sub">静默执行复制、剪切、粘贴与全选，网页无法监听</div>
+            </div>
+            <input type="checkbox" class="cr-toggle" data-stealth="clipboard" checked />
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">快捷键防护</div>
+              <div class="row-sub">阻止网页捕获 ⌘/Ctrl/Alt 组合键、Esc 与 F1–F12</div>
+            </div>
+            <input type="checkbox" class="cr-toggle" data-stealth="shortcuts" checked />
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">行为检测诊断</div>
+              <div class="row-sub">打开本地行为检测页面，实时验证各项防检测能力</div>
+            </div>
+            <button type="button" class="cr-btn" id="btn-open-test-page">打开诊断页</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 性能 -->
+      <section class="section-block" id="sec-performance" data-keywords="性能 内存 后台 节流">
+        <h2 class="section-heading">性能</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">后台标签页防休眠</div>
+              <div class="row-sub">已禁用 Chromium 后台定时器节流与窗口遮挡检测，切后台不降频</div>
+            </div>
+            <span style="color:var(--accent-text);font-size:12px;font-weight:500;">已始终启用</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 外观 -->
+      <section class="section-block" id="sec-appearance" data-keywords="外观 主题 颜色 深色模式 书签栏 缩放 字体">
+        <h2 class="section-heading">外观</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">主题颜色</div>
+              <div class="row-sub">实时切换 StealthBrowser 标题栏、新标签页与弹窗配色</div>
+            </div>
+            <div class="theme-row" id="theme-row">
+              <button type="button" class="swatch-btn" data-theme-pick="blue" title="Chrome 默认蓝">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#d3e3fd 50%,#0b57d0 50%);"></span>
+              </button>
+              <button type="button" class="swatch-btn" data-theme-pick="grey" title="经典浅灰">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#dee1e6 50%,#5f6368 50%);"></span>
+              </button>
+              <button type="button" class="swatch-btn" data-theme-pick="dark" title="深色模式">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#202124 50%,#8ab4f8 50%);"></span>
+              </button>
+              <button type="button" class="swatch-btn" data-theme-pick="green" title="青翠绿">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#d3ebd8 50%,#146c2e 50%);"></span>
+              </button>
+              <button type="button" class="swatch-btn" data-theme-pick="rose" title="柔粉红">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#f8d8d8 50%,#b3261e 50%);"></span>
+              </button>
+              <button type="button" class="swatch-btn" data-theme-pick="lavender" title="薰衣草紫">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#e4dcfa 50%,#65558f 50%);"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">显示书签栏</div>
+              <div class="row-sub">快捷键 ⇧⌘B</div>
+            </div>
+            <input type="checkbox" class="cr-toggle" id="set-bookmarks-bar" checked />
+          </div>
+
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">页面缩放</div>
+              <div class="row-sub">调整当前网页的缩放比例</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="cr-btn" id="btn-zoom-out">−</button>
+              <span id="set-zoom-val" style="min-width:44px;text-align:center;">100%</span>
+              <button type="button" class="cr-btn" id="btn-zoom-in">+</button>
+              <button type="button" class="cr-btn" id="btn-zoom-reset">重置</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 搜索引擎 -->
+      <section class="section-block" id="sec-search" data-keywords="搜索引擎 google bing 百度 duckduckgo 地址栏">
+        <h2 class="section-heading">搜索引擎</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">地址栏中使用的搜索引擎</div>
+              <div class="row-sub">在地址栏或新标签页搜索框输入关键词时使用</div>
+            </div>
+            <select class="cr-select" id="set-search-engine">
+              <option value="google">Google</option>
+              <option value="bing">Bing</option>
+              <option value="baidu">百度</option>
+              <option value="ddg">DuckDuckGo</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. 启动时 -->
+      <section class="section-block" id="sec-startup" data-keywords="启动时 新标签页 主页">
+        <h2 class="section-heading">启动时</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">打开新标签页</div>
+              <div class="row-sub">每次启动浏览器时自动打开干净的新标签页</div>
+            </div>
+            <span style="color:var(--accent-text);font-size:12px;font-weight:500;">当前选项</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. DeepSeek AI -->
+      <section class="section-block" id="sec-ai" data-keywords="deepseek ai 助手 api key 模型 隐私脱敏">
+        <h2 class="section-heading">DeepSeek AI 助手</h2>
+        <div class="card">
+          <div class="form-stack">
+            <div class="form-grid">
+              <label for="set-ai-key">API Key</label>
+              <input type="password" class="cr-input" id="set-ai-key" placeholder="输入 DeepSeek API Key (sk-...)" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="form-grid">
+              <label for="set-ai-url">API 地址</label>
+              <input type="text" class="cr-input" id="set-ai-url" placeholder="https://api.deepseek.com" spellcheck="false" />
+            </div>
+            <div class="form-grid">
+              <label for="set-ai-model">默认模型</label>
+              <select class="cr-select" id="set-ai-model">
+                <option value="deepseek-chat">DeepSeek V3 (deepseek-chat)</option>
+                <option value="deepseek-reasoner">DeepSeek R1 (deepseek-reasoner)</option>
+              </select>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+              <button type="button" class="cr-btn" id="btn-open-ai-panel">打开 DeepSeek 侧边栏</button>
+              <button type="button" class="cr-btn primary" id="btn-save-ai">保存 AI 配置</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">发送前自动隐私脱敏</div>
+              <div class="row-sub">自动遮蔽邮箱、手机号、身份证号、银行卡号与 API 密钥</div>
+            </div>
+            <input type="checkbox" class="cr-toggle" id="set-ai-redact" checked />
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. 语言 -->
+      <section class="section-block" id="sec-languages" data-keywords="语言 中文 拼写检查">
+        <h2 class="section-heading">语言</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">首选语言</div>
+              <div class="row-sub">中文（简体）</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">拼写检查</div>
+              <div class="row-sub">输入文字时使用系统原生拼写检查</div>
+            </div>
+            <span style="color:var(--text-2);font-size:12px;">已启用</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. 下载内容 -->
+      <section class="section-block" id="sec-downloads" data-keywords="下载 内容 文件夹">
+        <h2 class="section-heading">下载内容</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">下载记录管理</div>
+              <div class="row-sub">查看本次会话已下载的文件</div>
+            </div>
+            <button type="button" class="cr-btn" id="btn-open-downloads">查看下载内容</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. 系统 -->
+      <section class="section-block" id="sec-system" data-keywords="系统 硬件加速 代理">
+        <h2 class="section-heading">系统</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">使用图形加速功能（如果可用）</div>
+              <div class="row-sub">基于 macOS Chromium 原生 GPU 渲染</div>
+            </div>
+            <span style="color:var(--text-2);font-size:12px;">已启用</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12. 重置设置 -->
+      <section class="section-block" id="sec-reset" data-keywords="重置 恢复默认">
+        <h2 class="section-heading">重置设置</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">将设置恢复为原始默认设置</div>
+              <div class="row-sub">恢复默认主题、搜索引擎、书签栏显示以及隐私防护默认开关</div>
+            </div>
+            <button type="button" class="cr-btn danger" id="btn-reset-all">重置设置</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 13. 关于 StealthBrowser -->
+      <section class="section-block" id="sec-about" data-keywords="关于 stealthbrowser chrome 版本 更新">
+        <h2 class="section-heading">关于 StealthBrowser</h2>
+        <div class="card">
+          <div class="about-banner">
+            <img src="./icons/app-icon.png" width="46" height="46" style="border-radius:11px;flex-shrink:0;" alt="StealthBrowser" />
+            <div>
+              <div class="about-name">StealthBrowser</div>
+              <div class="about-status">StealthBrowser 已是最新版本 · v1.0.0（Chromium 136 隐私内核 · arm64）</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">内核架构</div>
+              <div class="row-sub">Chromium / Electron · 纯内存无痕会话 · CDP 级防检测注入</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentState = null;
+
+    function sendCmd(action, data) {
+      const payload = encodeURIComponent(JSON.stringify({ action, data, _t: Date.now() }));
+      window.location.hash = 'cmd=' + payload;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    // Receive live state pushed from main process
+    window.__onChromeState = function (state) {
+      currentState = state;
+      if (!state) return;
+
+      document.documentElement.dataset.theme = state.theme || 'blue';
+
+      // Theme swatches
+      document.querySelectorAll('.swatch-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.themePick === (state.theme || 'blue'));
+      });
+
+      // Bookmarks bar & zoom
+      document.getElementById('set-bookmarks-bar').checked = Boolean(state.showBookmarksBar);
+      document.getElementById('set-zoom-val').textContent = (state.zoomPercent || 100) + '%';
+
+      // Config & Stealth toggles
+      const cfg = state.config || {};
+      if (cfg.searchEngine) {
+        document.getElementById('set-search-engine').value = cfg.searchEngine;
+      }
+      document.querySelectorAll('.cr-toggle[data-stealth]').forEach((el) => {
+        el.checked = Boolean(cfg[el.dataset.stealth]);
+      });
+      if (document.activeElement !== document.getElementById('set-spoof-w')) {
+        document.getElementById('set-spoof-w').value = cfg.spoofWidth || 1920;
+      }
+      if (document.activeElement !== document.getElementById('set-spoof-h')) {
+        document.getElementById('set-spoof-h').value = cfg.spoofHeight || 1080;
+      }
+
+      // AI settings
+      if (state.ai) {
+        if (document.activeElement !== document.getElementById('set-ai-url')) {
+          document.getElementById('set-ai-url').value = state.ai.baseUrl || 'https://api.deepseek.com';
+        }
+        document.getElementById('set-ai-model').value = state.ai.model || 'deepseek-chat';
+        document.getElementById('set-ai-redact').checked = Boolean(state.ai.redactPii);
+        if (state.ai.hasApiKey && !document.getElementById('set-ai-key').value) {
+          document.getElementById('set-ai-key').placeholder = '已保存密钥 (' + (state.ai.maskedKey || 'sk-••••') + ')';
+        }
+      }
+    };
+
+    // Left sidebar navigation
+    const navButtons = document.querySelectorAll('.nav-item');
+    navButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = document.getElementById(btn.dataset.target);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // Live Settings Search
+    const searchInput = document.getElementById('settings-search');
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      document.querySelectorAll('.section-block').forEach((sec) => {
+        if (!q) {
+          sec.hidden = false;
+          return;
+        }
+        const hay = (sec.dataset.keywords + ' ' + sec.textContent).toLowerCase();
+        sec.hidden = !hay.includes(q);
+      });
+    });
+
+    // Appearance controls
+    document.querySelectorAll('.swatch-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sendCmd('set-theme', btn.dataset.themePick);
+        showToast('已切换外观主题');
+      });
+    });
+    document.getElementById('set-bookmarks-bar').addEventListener('change', () => {
+      sendCmd('toggle-bookmarks-bar');
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => sendCmd('zoom', 'out'));
+    document.getElementById('btn-zoom-in').addEventListener('click', () => sendCmd('zoom', 'in'));
+    document.getElementById('btn-zoom-reset').addEventListener('click', () => sendCmd('zoom', 'reset'));
+
+    // Search engine
+    document.getElementById('set-search-engine').addEventListener('change', (e) => {
+      sendCmd('update-config', { searchEngine: e.target.value });
+      showToast('已更新默认搜索引擎');
+    });
+
+    // Stealth privacy toggles
+    document.querySelectorAll('.cr-toggle[data-stealth]').forEach((el) => {
+      el.addEventListener('change', () => {
+        sendCmd('update-config', { [el.dataset.stealth]: el.checked });
+      });
+    });
+
+    document.getElementById('btn-save-dim').addEventListener('click', () => {
+      const w = Math.max(800, Math.min(7680, parseInt(document.getElementById('set-spoof-w').value, 10) || 1920));
+      const h = Math.max(600, Math.min(4320, parseInt(document.getElementById('set-spoof-h').value, 10) || 1080));
+      sendCmd('update-config', { spoofWidth: w, spoofHeight: h });
+      showToast(`已应用伪装分辨率 ${w}×${h}`);
+    });
+
+    // Clear data
+    document.getElementById('btn-clear-browsing-data').addEventListener('click', () => {
+      sendCmd('clear-data');
+      showToast('已清除所有无痕会话浏览数据');
+    });
+
+    // DeepSeek AI settings
+    document.getElementById('btn-save-ai').addEventListener('click', () => {
+      const apiKey = document.getElementById('set-ai-key').value.trim();
+      const baseUrl = document.getElementById('set-ai-url').value.trim();
+      const model = document.getElementById('set-ai-model').value;
+      const partial = { baseUrl, model };
+      if (apiKey) partial.apiKey = apiKey;
+      sendCmd('update-ai', partial);
+      document.getElementById('set-ai-key').value = '';
+      showToast('DeepSeek AI 配置已保存');
+    });
+
+    document.getElementById('set-ai-redact').addEventListener('change', (e) => {
+      sendCmd('update-ai', { redactPii: e.target.checked });
+    });
+
+    // Shortcut buttons
+    document.getElementById('btn-open-privacy-panel').addEventListener('click', () => sendCmd('open-side-panel', 'privacy'));
+    document.getElementById('btn-open-ai-panel').addEventListener('click', () => sendCmd('open-side-panel', 'ai'));
+    document.getElementById('btn-open-downloads').addEventListener('click', () => sendCmd('open-side-panel', 'downloads'));
+    document.getElementById('btn-open-test-page').addEventListener('click', () => sendCmd('new-tab', 'stealth://test'));
+
+    // Reset all settings
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      sendCmd('reset-settings');
+      showToast('已恢复默认设置');
+    });
+
+    // Initial theme from query string (avoids flash before main process pushes state)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('theme')) {
+      document.documentElement.dataset.theme = params.get('theme');
+    }
+  </script>
+</body>
+</html>

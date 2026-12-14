@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "StealthGuard — 隐私防检测 & DeepSeek AI 助手",
+  "short_name": "StealthGuard",
+  "version": "1.0.0",
+  "description": "Chrome 原生隐私防检测与 DeepSeek AI 侧边栏插件：标签页可见性、窗口焦点、全屏/分屏尺寸伪装、右键/剪贴板/快捷键防护，以及静默读取网页的 DeepSeek AI 侧边栏。",
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "scripting",
+    "activeTab",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "StealthGuard 隐私防检测",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["stealth-main.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["stealth-bridge.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "ISOLATED"
+    }
+  ],
+  "commands": {
+    "open-deepseek-sidepanel": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+A",
+        "mac": "Command+Shift+A"
+      },
+      "description": "打开 DeepSeek AI 侧边栏"
+    }
+  }
+}

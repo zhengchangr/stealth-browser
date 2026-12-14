@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>行为检测诊断</title>
+  <style>
+    :root {
+      --bg: #f7f7f8;
+      --surface: #ffffff;
+      --row-hover: #f8f8f9;
+      --border: #e3e3e5;
+      --border-strong: #cccdd0;
+      --text: #252629;
+      --text-secondary: #505158;
+      --text-muted: #6b6c72;
+      --ok: #27835b;
+      --bad: #b33a37;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: 32px 24px 56px;
+    }
+
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    /* Minimal Top Header */
+    .topbar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .topbar h1 {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .back-link {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      color: var(--text-secondary);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .total-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      flex-shrink: 0;
+    }
+
+    .dot.bad {
+      background: var(--bad);
+    }
+
+    .btn {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .btn:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    /* Section Tables */
+    .section {
+      margin-bottom: 22px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding: 0 2px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+    }
+
+    .section-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .section-state.alert {
+      color: var(--bad);
+    }
+
+    .table {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .row:last-child {
+      border-bottom: none;
+    }
+
+    .row:hover {
+      background: var(--row-hover);
+    }
+
+    .k {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .k-sub {
+      font-family: var(--font);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .v {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .v.ok { color: var(--text); }
+    .v.bad { color: var(--bad); }
+
+    /* Inline interactive bar */
+    .interactive-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--row-hover);
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .interactive-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .sandbox-input {
+      flex: 1;
+      min-width: 220px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-family: var(--font);
+      outline: none;
+    }
+
+    .sandbox-input:focus {
+      border-color: var(--border-strong);
+    }
+
+    .sandbox-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Event Log */
+    .log-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      max-height: 160px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-empty {
+      color: var(--text-muted);
+    }
+
+    .log-item {
+      color: var(--bad);
+    }
+    @media (max-width: 600px) {
+      body { padding: 18px 14px; }
+      .topbar, .row { flex-wrap: wrap; gap: 6px; }
+      .topbar-right { width: 100%; justify-content: space-between; }
+      .k, .v { overflow-wrap: anywhere; }
+      .btn-group { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1>行为检测诊断</h1>
+        <a class="back-link" href="./home.html">返回首页</a>
+      </div>
+      <div class="topbar-right">
+        <span class="total-status">
+          <span class="dot" id="total-dot"></span>
+          <span id="total-text">已捕获 0 次异常</span>
+        </span>
+        <button class="btn" id="btn-reset">重置计数</button>
+      </div>
+    </header>
+
+    <!-- 1. Tab Visibility & Minimize -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-title">切标签页 / 最小化</span>
+        <span class="section-state" id="st-vis"><span class="dot"></span><span>正常</span></span>
+      </div>
+      <div class="table">
+        <div class="row">
+          <span class="k">document.visibilityState</span>
+          <span class="v" id="m-vis-state">visible</span>
+        </div>
+        <div class="row">
+          <span class="k">document.hidden</span>
+          <span class="v" id="m-hidden">false</span>
+        </div>
+        <div class="row">
+          <span class="k">visibilitychange / pagehide / freeze</span>
+          <span class="v" id="m-vis-events">0 / 0</span>
+        </div>
+        <div class="row">
+          <span class="k">requestAnimationFrame<span class="k-sub">后台帧率</span></span>
+          <span class="v" id="m-fps">-- fps</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Window Focus / App Switch -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-title">切应用 / 窗口失焦</span>
+        <span class="section-state" id="st-focus"><span class="dot"></span><span>正常</span></span>
+      </div>
+      <div class="table">
+        <div class="row">
+          <span class="k">document.hasFocus()</span>
+          <span class="v" id="m-has-focus">true</span>
+        </div>
+        <div class="row">
+          <span class="k">window.blur / window.focus</span>
+          <span class="v" id="m-blur-focus">0 / 0</span>
+        </div>
+        <div class="row">
+          <span class="k">document.mouseleave<span class="k-sub">鼠标移出窗口</span></span>
+          <span class="v" id="m-leave">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Fullscreen -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-title">全屏状态</span>
+        <span class="section-state" id="st-fs"><span class="dot"></span><span>正常</span></span>
+      </div>
+      <div class="table">
+        <div class="row">
+          <span class="k">document.fullscreenElement</span>
+          <span class="v" id="m-fs-el">null</span>
+        </div>
+        <div class="row">
+          <span class="k">matchMedia(display-mode: fullscreen)</span>
+          <span class="v" id="m-fs-mm">false</span>
+        </div>
+        <div class="row">
+          <span class="k">fullscreenchange<span class="k-sub">退出全屏事件</span></span>
+          <span class="v" id="m-fs-exit">0</span>
+        </div>
+        <div class="interactive-row">
+          <span class="interactive-hint">模拟网页触发全屏后按 Esc 或缩放窗口验证</span>
+          <div class="btn-group">
+            <button class="btn" id="btn-req-fs">请求全屏</button>
+            <button class="btn" id="btn-exit-fs">退出全屏</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Split-screen / Resize -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-title">分屏 / 窗口缩放</span>
+        <span class="section-state" id="st-resize"><span class="dot"></span><span>正常</span></span>
+      </div>
+      <div class="table">
+        <div class="row">
+          <span class="k">innerWidth × innerHeight</span>
+          <span class="v" id="m-inner">--</span>
+        </div>
+        <div class="row">
+          <span class="k">outerWidth × outerHeight</span>
+          <span class="v" id="m-outer">--</span>
+        </div>
+        <div class="row">
+          <span class="k">screen.width × height</span>
+          <span class="v" id="m-screen">--</span>
+        </div>
+        <div class="row">
+          <span class="k">screenX, screenY</span>
+          <span class="v" id="m-pos">0, 0</span>
+        </div>
+        <div class="row">
+          <span class="k">window.resize / ResizeObserver</span>
+          <span class="v" id="m-resize">0 / 0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Right-click / Clipboard / Shortcuts -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-title">右键 / 剪贴板 / 快捷键</span>
+        <span class="section-state" id="st-input"><span class="dot"></span><span>正常</span></span>
+      </div>
+      <div class="table">
+        <div class="row">
+          <span class="k">contextmenu / mousedown(button=2)</span>
+          <span class="v" id="m-ctx">0</span>
+        </div>
+        <div class="row">
+          <span class="k">copy / cut / paste</span>
+          <span class="v" id="m-clip">0</span>
+        </div>
+        <div class="row">
+          <span class="k">keydown<span class="k-sub">⌘ / Ctrl / Alt / Esc / F1-F12</span></span>
+          <span class="v" id="m-key">0</span>
+        </div>
+        <div class="interactive-row">
+          <input type="text" class="sandbox-input" placeholder="在此输入、选中复制 (⌘C)、粘贴 (⌘V) 或点击右键测试..." />
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Environment -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-title">环境签名</span>
+      </div>
+      <div class="table">
+        <div class="row">
+          <span class="k">navigator.webdriver</span>
+          <span class="v" id="m-webdriver">false</span>
+        </div>
+        <div class="row">
+          <span class="k">Document.prototype.hasFocus.toString()</span>
+          <span class="v" id="m-tostring">[native code]</span>
+        </div>
+        <div class="row">
+          <span class="k">User-Agent</span>
+          <span class="v" id="m-ua">Chrome</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Event Log -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-title">事件记录</span>
+      </div>
+      <div class="log-box" id="log-list">
+        <div class="log-empty">无异常事件</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const counts = {
+      vis: 0,
+      pagehide: 0,
+      blur: 0,
+      focus: 0,
+      leave: 0,
+      fsExit: 0,
+      resize: 0,
+      resizeObs: 0,
+      ctx: 0,
+      clip: 0,
+      key: 0
+    };
+
+    let wasInFullscreen = false;
+    const logs = [];
+    const logList = document.getElementById('log-list');
+
+    function record(label, key) {
+      counts[key]++;
+      const ts = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      logs.unshift(`${ts}  ${label}`);
+      if (logs.length > 50) logs.pop();
+      render();
+    }
+
+    function setSectionState(id, badCount) {
+      const el = document.getElementById(id);
+      if (badCount > 0) {
+        el.classList.add('alert');
+        el.innerHTML = `<span class="dot bad"></span><span>捕获 ${badCount} 次</span>`;
+      } else {
+        el.classList.remove('alert');
+        el.innerHTML = `<span class="dot"></span><span>正常</span>`;
+      }
+    }
+
+    function render() {
+      const total =
+        counts.vis + counts.pagehide + counts.blur + counts.focus + counts.leave +
+        counts.fsExit + counts.resize + counts.resizeObs +
+        counts.ctx + counts.clip + counts.key;
+
+      document.getElementById('total-text').textContent = `已捕获 ${total} 次异常`;
+      document.getElementById('total-dot').className = 'dot' + (total > 0 ? ' bad' : '');
+
+      const visEl = document.getElementById('m-vis-events');
+      visEl.textContent = `${counts.vis} / ${counts.pagehide}`;
+      visEl.className = 'v' + (counts.vis + counts.pagehide > 0 ? ' bad' : '');
+      setSectionState('st-vis', counts.vis + counts.pagehide);
+
+      const bfEl = document.getElementById('m-blur-focus');
+      bfEl.textContent = `${counts.blur} / ${counts.focus}`;
+      bfEl.className = 'v' + (counts.blur + counts.focus > 0 ? ' bad' : '');
+      const lvEl = document.getElementById('m-leave');
+      lvEl.textContent = String(counts.leave);
+      lvEl.className = 'v' + (counts.leave > 0 ? ' bad' : '');
+      setSectionState('st-focus', counts.blur + counts.focus + counts.leave);
+
+      const fsExitEl = document.getElementById('m-fs-exit');
+      fsExitEl.textContent = String(counts.fsExit);
+      fsExitEl.className = 'v' + (counts.fsExit > 0 ? ' bad' : '');
+      setSectionState('st-fs', counts.fsExit);
+
+      const rzEl = document.getElementById('m-resize');
+      rzEl.textContent = `${counts.resize} / ${counts.resizeObs}`;
+      rzEl.className = 'v' + (counts.resize + counts.resizeObs > 0 ? ' bad' : '');
+      setSectionState('st-resize', counts.resize + counts.resizeObs);
+
+      const ctxEl = document.getElementById('m-ctx');
+      ctxEl.textContent = String(counts.ctx);
+      ctxEl.className = 'v' + (counts.ctx > 0 ? ' bad' : '');
+      const clipEl = document.getElementById('m-clip');
+      clipEl.textContent = String(counts.clip);
+      clipEl.className = 'v' + (counts.clip > 0 ? ' bad' : '');
+      const keyEl = document.getElementById('m-key');
+      keyEl.textContent = String(counts.key);
+      keyEl.className = 'v' + (counts.key > 0 ? ' bad' : '');
+      setSectionState('st-input', counts.ctx + counts.clip + counts.key);
+
+      if (logs.length === 0) {
+        logList.innerHTML = '<div class="log-empty">无异常事件</div>';
+      } else {
+        logList.innerHTML = logs.map((l) => `<div class="log-item">${l}</div>`).join('');
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => record('visibilitychange', 'vis'));
+    window.addEventListener('pagehide', () => record('pagehide', 'pagehide'));
+    document.addEventListener('freeze', () => record('freeze', 'pagehide'));
+
+    window.addEventListener('blur', () => record('window.blur', 'blur'));
+    window.addEventListener('focus', () => record('window.focus', 'focus'));
+    document.addEventListener('mouseleave', (e) => {
+      if (e.relatedTarget === null) record('document.mouseleave', 'leave');
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      const active = Boolean(document.fullscreenElement);
+      if (wasInFullscreen && !active) record('fullscreenchange (exit)', 'fsExit');
+      wasInFullscreen = active;
+    });
+
+    document.getElementById('btn-req-fs').addEventListener('click', () => {
+      wasInFullscreen = true;
+      document.documentElement.requestFullscreen().catch(() => {});
+    });
+
+    document.getElementById('btn-exit-fs').addEventListener('click', () => {
+      wasInFullscreen = false;
+      document.exitFullscreen().catch(() => {});
+    });
+
+    window.addEventListener('resize', () => record('window.resize', 'resize'));
+    let firstObs = true;
+    const ro = new ResizeObserver(() => {
+      if (firstObs) { firstObs = false; return; }
+      record('ResizeObserver(document.body)', 'resizeObs');
+    });
+    ro.observe(document.body);
+
+    document.addEventListener('contextmenu', () => record('contextmenu', 'ctx'));
+    document.addEventListener('mousedown', (e) => {
+      if (e.button === 2) record('mousedown(button=2)', 'ctx');
+    });
+    document.addEventListener('copy', () => record('copy', 'clip'));
+    document.addEventListener('cut', () => record('cut', 'clip'));
+    document.addEventListener('paste', () => record('paste', 'clip'));
+    document.addEventListener('keydown', (e) => {
+      if (
+        e.metaKey || e.ctrlKey || e.altKey ||
+        e.key === 'Escape' || /^F([1-9]|1[0-2])$/.test(e.key)
+      ) {
+        record(`keydown(${e.metaKey ? '⌘+' : ''}${e.ctrlKey ? 'Ctrl+' : ''}${e.altKey ? 'Alt+' : ''}${e.key})`, 'key');
+      }
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      for (const k of Object.keys(counts)) counts[k] = 0;
+      logs.length = 0;
+      render();
+    });
+
+    function poll() {
+      const visState = document.visibilityState;
+      const visEl = document.getElementById('m-vis-state');
+      visEl.textContent = visState;
+      visEl.className = 'v' + (visState !== 'visible' ? ' bad' : '');
+
+      const hidEl = document.getElementById('m-hidden');
+      hidEl.textContent = String(document.hidden);
+      hidEl.className = 'v' + (document.hidden ? ' bad' : '');
+
+      const foc = document.hasFocus();
+      const focEl = document.getElementById('m-has-focus');
+      focEl.textContent = String(foc);
+      focEl.className = 'v' + (!foc ? ' bad' : '');
+
+      document.getElementById('m-fs-el').textContent = document.fullscreenElement ? document.fullscreenElement.tagName : 'null';
+      document.getElementById('m-fs-mm').textContent = String(window.matchMedia('(display-mode: fullscreen)').matches);
+
+      document.getElementById('m-inner').textContent = `${window.innerWidth} × ${window.innerHeight}`;
+      document.getElementById('m-outer').textContent = `${window.outerWidth} × ${window.outerHeight}`;
+      document.getElementById('m-screen').textContent = `${screen.width} × ${screen.height}`;
+      document.getElementById('m-pos').textContent = `${window.screenX}, ${window.screenY}`;
+
+      document.getElementById('m-webdriver').textContent = String(navigator.webdriver);
+      const fnStr = Document.prototype.hasFocus.toString();
+      document.getElementById('m-tostring').textContent = fnStr.includes('[native code]') ? '[native code]' : fnStr;
+      document.getElementById('m-ua').textContent = navigator.userAgent.includes('Electron') ? 'Electron (暴露)' : 'Chrome (正常)';
+    }
+
+    let frames = 0;
+    let last = performance.now();
+    function tick(now) {
+      frames++;
+      if (now - last >= 1000) {
+        document.getElementById('m-fps').textContent = `${Math.round((frames * 1000) / (now - last))} fps`;
+        frames = 0;
+        last = now;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+    setInterval(poll, 350);
+    poll();
+    render();
+  </script>
+</body>
+</html>

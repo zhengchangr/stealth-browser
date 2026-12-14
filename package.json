@@ -1,6 +1,6 @@
 {
   "name": "stealth-privacy-browser",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "High-privacy anti-detection desktop browser for macOS",
   "main": "src/main/index.js",
   "scripts": {

@@ -107,41 +107,128 @@ class StealthInjector {
       }
 
       // 1b. Browser shell shortcuts (handled natively, invisible to webpage)
-      if (primaryMod && !input.alt && input.type === 'keyDown') {
-        if (key === 't') {
+      if (primaryMod && input.type === 'keyDown') {
+        if (input.shift && !input.alt && key === 't') {
           event.preventDefault();
-          this.onBrowserAction('new-tab');
+          this.onBrowserAction('reopen-tab');
           return;
         }
-        if (key === 'w') {
+        if (input.shift && !input.alt && key === 'b') {
           event.preventDefault();
-          this.onBrowserAction('close-tab');
+          this.onBrowserAction('toggle-bookmarks');
           return;
         }
-        if (key === 'r') {
+        if (input.shift && !input.alt && key === 'a') {
           event.preventDefault();
-          this.onBrowserAction('reload');
+          this.onBrowserAction('toggle-ai');
           return;
         }
-        if (key === 'l') {
+        if (input.shift && !input.alt && key === 'p') {
           event.preventDefault();
-          this.onBrowserAction('focus-url');
+          this.onBrowserAction('toggle-privacy');
           return;
         }
-        if (key === 'q') {
+        if (input.shift && !input.alt && key === 'j') {
           event.preventDefault();
-          this.onBrowserAction('quit');
+          this.onBrowserAction('open-downloads');
           return;
         }
-        if (key === '[') {
+        if (input.alt && key === 'i') {
           event.preventDefault();
-          this.onBrowserAction('back');
+          this.onBrowserAction('toggle-devtools');
           return;
         }
-        if (key === ']') {
+        if (input.alt && key === 'arrowright') {
           event.preventDefault();
-          this.onBrowserAction('forward');
+          this.onBrowserAction('next-tab');
           return;
+        }
+        if (input.alt && key === 'arrowleft') {
+          event.preventDefault();
+          this.onBrowserAction('prev-tab');
+          return;
+        }
+        if (!input.alt && !input.shift) {
+          if (key === 't') {
+            event.preventDefault();
+            this.onBrowserAction('new-tab');
+            return;
+          }
+          if (key === 'w') {
+            event.preventDefault();
+            this.onBrowserAction('close-tab');
+            return;
+          }
+          if (key === 'r') {
+            event.preventDefault();
+            this.onBrowserAction('reload');
+            return;
+          }
+          if (key === 'l') {
+            event.preventDefault();
+            this.onBrowserAction('focus-url');
+            return;
+          }
+          if (key === 'f') {
+            event.preventDefault();
+            this.onBrowserAction('find');
+            return;
+          }
+          if (key === 'd') {
+            event.preventDefault();
+            this.onBrowserAction('bookmark');
+            return;
+          }
+          if (key === 'y') {
+            event.preventDefault();
+            this.onBrowserAction('open-history');
+            return;
+          }
+          if (key === 'p') {
+            event.preventDefault();
+            this.onBrowserAction('print');
+            return;
+          }
+          if (key === 'q') {
+            event.preventDefault();
+            this.onBrowserAction('quit');
+            return;
+          }
+          if (key === '[' || key === 'arrowleft') {
+            event.preventDefault();
+            this.onBrowserAction('back');
+            return;
+          }
+          if (key === ']' || key === 'arrowright') {
+            event.preventDefault();
+            this.onBrowserAction('forward');
+            return;
+          }
+          if (key === '=' || key === '+') {
+            event.preventDefault();
+            this.onBrowserAction('zoom-in');
+            return;
+          }
+          if (key === '-') {
+            event.preventDefault();
+            this.onBrowserAction('zoom-out');
+            return;
+          }
+          if (key === '0') {
+            event.preventDefault();
+            this.onBrowserAction('zoom-reset');
+            return;
+          }
+          if (key === ',') {
+            event.preventDefault();
+            this.onBrowserAction('open-settings');
+            return;
+          }
+          if (/^[1-9]$/.test(key)) {
+            event.preventDefault();
+            this.onBrowserAction('switch-tab-' + key);
+            return;
+          }
         }
       }
 
@@ -189,13 +276,19 @@ class StealthInjector {
 
       if (params.linkURL) {
         if (template.length > 0) template.push({ type: 'separator' });
-        template.push({
-          label: '复制链接地址',
-          click: () => {
-            const { clipboard } = require('electron');
-            clipboard.writeText(params.linkURL);
+        template.push(
+          {
+            label: '在新标签页中打开链接',
+            click: () => this.onBrowserAction('open-url:' + params.linkURL)
+          },
+          {
+            label: '复制链接地址',
+            click: () => {
+              const { clipboard } = require('electron');
+              clipboard.writeText(params.linkURL);
+            }
           }
-        });
+        );
       }
 
       if (template.length > 0) template.push({ type: 'separator' });
@@ -214,6 +307,15 @@ class StealthInjector {
         {
           label: '重新加载',
           click: () => this.wc.reload()
+        },
+        { type: 'separator' },
+        {
+          label: '打印…',
+          click: () => this.wc.print()
+        },
+        {
+          label: '检查',
+          click: () => this.onBrowserAction('toggle-devtools')
         }
       );
 

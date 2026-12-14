@@ -1,152 +1,631 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="blue">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>新标签页</title>
   <style>
-    * { box-sizing: border-box; margin: 0; }
-    body {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px 20px 12vh;
-      background: #fafafa;
-      color: #232426;
-      font: 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    :root {
+      --ntp-bg: #ffffff;
+      --ntp-text: #1f1f1f;
+      --ntp-text-muted: #5f6368;
+      --ntp-tile-bg: #f1f3f4;
+      --ntp-tile-hover: rgba(31, 31, 31, 0.08);
+      --ntp-search-bg: #ffffff;
+      --ntp-search-shadow: 0 1px 6px 0 rgba(32, 33, 36, 0.28);
+      --ntp-search-hover-shadow: 0 2px 8px 1px rgba(32, 33, 36, 0.3);
+      --ntp-pill-bg: #d3e3fd;
+      --ntp-pill-text: #041e49;
+      --ntp-pill-hover: #c2d7fa;
+      --ntp-modal-bg: #ffffff;
+      --ntp-border: #dadce0;
+      --ntp-accent: #0b57d0;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+
+    html[data-theme="grey"] {
+      --ntp-pill-bg: #e8eaed;
+      --ntp-pill-text: #1f1f1f;
+      --ntp-pill-hover: #dadce0;
+    }
+    html[data-theme="green"] {
+      --ntp-bg: #f7fbf8;
+      --ntp-tile-bg: #e6f4ea;
+      --ntp-pill-bg: #d3ebd8;
+      --ntp-pill-text: #072711;
+      --ntp-pill-hover: #c2e3ca;
+    }
+    html[data-theme="rose"] {
+      --ntp-bg: #fff9f9;
+      --ntp-tile-bg: #fce8e6;
+      --ntp-pill-bg: #f8d8d8;
+      --ntp-pill-text: #410e0b;
+      --ntp-pill-hover: #f2c4c4;
+    }
+    html[data-theme="lavender"] {
+      --ntp-bg: #faf8ff;
+      --ntp-tile-bg: #ede7fa;
+      --ntp-pill-bg: #e4dcfa;
+      --ntp-pill-text: #21005d;
+      --ntp-pill-hover: #d7cbf7;
+    }
+    html[data-theme="dark"] {
+      --ntp-bg: #202124;
+      --ntp-text: #e8eaed;
+      --ntp-text-muted: #9aa0a6;
+      --ntp-tile-bg: #303134;
+      --ntp-tile-hover: rgba(255, 255, 255, 0.1);
+      --ntp-search-bg: #ffffff;
+      --ntp-search-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+      --ntp-search-hover-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+      --ntp-pill-bg: #303134;
+      --ntp-pill-text: #8ab4f8;
+      --ntp-pill-hover: #3c4043;
+      --ntp-modal-bg: #292a2d;
+      --ntp-border: #5f6368;
+      --ntp-accent: #8ab4f8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--ntp-bg);
+      color: var(--ntp-text);
+      font-family: var(--font);
+      font-size: 13px;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
-    main { width: min(100%, 600px); min-width: 0; text-align: center; }
-    #clock {
-      font-size: clamp(60px, 11vh, 92px);
-      font-weight: 400;
-      letter-spacing: -.035em;
-      line-height: 1.1;
-      font-variant-numeric: tabular-nums;
+
+    /* Top-right Chrome NTP Navigation */
+    .ntp-header {
+      position: fixed;
+      top: 0;
+      right: 0;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      z-index: 10;
     }
-    #date { margin-top: 8px; color: #707176; letter-spacing: .03em; }
-    form {
+
+    .ntp-header a {
+      color: var(--ntp-text);
+      text-decoration: none;
+      font-size: 13px;
+      line-height: 24px;
+    }
+    .ntp-header a:hover { text-decoration: underline; }
+
+    .apps-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--ntp-text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .apps-btn:hover { background: var(--ntp-tile-hover); }
+
+    .ntp-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none !important;
+    }
+
+    /* Center Stage */
+    .ntp-main {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: min(17vh, 148px);
+      padding-bottom: 72px;
+    }
+
+    /* Brand Logo Lockup */
+    .brand-logo {
+      margin-bottom: 34px;
+      user-select: none;
       display: flex;
       align-items: center;
       gap: 14px;
-      margin: clamp(24px, 5.5vh, 46px) 0 clamp(20px, 4vh, 36px);
-      padding: 0 17px 0 20px;
+    }
+    .brand-logo img {
+      width: 56px;
       height: 56px;
-      border: 1px solid #dedfe2;
-      border-radius: 15px;
-      background: white;
-      color: #74767b;
-      box-shadow: 0 2px 4px #15171b05, 0 6px 20px #15171b06;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
     }
-    form:focus-within { border-color: #c5c6ca; box-shadow: 0 2px 5px #15171b08, 0 6px 24px #15171b0a; }
-    input, select { font: inherit; background: transparent; color: inherit; border: 0; }
-    input { flex: 1; min-width: 0; height: 100%; outline: none; color: #232426; font-size: 16px; }
-    input::placeholder { color: #898b90; }
-    .engine { position: relative; display: flex; align-items: center; border-left: 1px solid #e4e4e6; }
-    select {
+    .brand-logo span {
+      font-size: 40px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--ntp-text);
+    }
+
+    /* Chrome NTP Pill Search Bar (561px × 46px) */
+    .search-box {
+      width: min(561px, calc(100vw - 40px));
+      height: 46px;
+      border-radius: 24px;
+      background: var(--ntp-search-bg);
+      box-shadow: var(--ntp-search-shadow);
+      display: flex;
+      align-items: center;
+      padding: 0 14px 0 18px;
+      gap: 12px;
+      transition: box-shadow 0.14s;
+    }
+
+    .search-box:hover,
+    .search-box:focus-within {
+      box-shadow: var(--ntp-search-hover-shadow);
+    }
+
+    .search-icon {
+      color: #5f6368;
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #1f1f1f;
+      font-family: inherit;
+      font-size: 15.5px;
+    }
+
+    .search-input::placeholder {
+      color: #5f6368;
+    }
+
+    .engine-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      border-left: 1px solid #e0e2e5;
+      padding-left: 10px;
+      margin-left: 4px;
+      flex-shrink: 0;
+    }
+
+    .engine-select {
       appearance: none;
-      field-sizing: content;
-      cursor: pointer;
-      padding: 2px 20px 2px 16px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #444746;
+      font-family: inherit;
       font-size: 13px;
-      color: #5b5d62;
+      font-weight: 500;
+      padding: 4px 20px 4px 4px;
+      cursor: pointer;
     }
-    .engine svg { position: absolute; right: 0; pointer-events: none; }
-    nav { display: flex; justify-content: center; gap: clamp(2px, 2vw, 24px); }
-    a {
-      display: grid;
-      justify-items: center;
-      gap: 10px;
-      width: 76px;
-      padding: 6px 0;
-      color: #53555a;
+
+    .engine-select:hover {
+      color: #1f1f1f;
+    }
+
+    .engine-chevron {
+      position: absolute;
+      right: 2px;
+      pointer-events: none;
+      color: #5f6368;
+    }
+
+    /* Chrome Shortcuts Grid */
+    .shortcuts-grid {
+      margin-top: 26px;
+      width: min(568px, calc(100vw - 32px));
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .tile {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
       text-decoration: none;
-      font-size: 12px;
+      color: var(--ntp-text);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      transition: background 0.12s;
     }
-    a span {
-      display: grid;
-      place-items: center;
+
+    .tile:hover {
+      background: var(--ntp-tile-hover);
+    }
+
+    .tile-icon {
       width: 48px;
       height: 48px;
-      border-radius: 14px;
-      background: #eff0f2;
-      transition: background .15s;
+      border-radius: 50%;
+      background: var(--ntp-tile-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ntp-text);
     }
-    a:hover span { background: #e4e5e8; }
-    a:active span { background: #dcdde0; }
-    img { width: 23px; height: 23px; }
-    @media (max-width: 440px) {
-      form { gap: 8px; padding: 0 10px; height: 48px; }
-      input { font-size: 14px; }
-      select { padding-left: 8px; }
+
+    .tile-icon img {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      object-fit: contain;
+    }
+
+    .tile-label {
+      max-width: 96px;
+      font-size: 13px;
+      line-height: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+
+    .tile-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--ntp-text-muted);
+      font-size: 14px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .tile:hover .tile-remove { display: inline-flex; }
+    .tile-remove:hover { background: var(--ntp-tile-hover); color: var(--ntp-text); }
+
+    /* Bottom-Right Customize Chrome Pill */
+    .customize-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      height: 32px;
+      padding: 0 16px 0 12px;
+      border: none;
+      border-radius: 16px;
+      background: var(--ntp-pill-bg);
+      color: var(--ntp-pill-text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16), 0 1px 2px rgba(0, 0, 0, 0.18);
+      transition: background 0.12s;
+    }
+
+    .customize-btn:hover {
+      background: var(--ntp-pill-hover);
+    }
+
+    /* Add Shortcut Modal (Exact Chrome Dialog) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.38);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 440px;
+      max-width: calc(100vw - 32px);
+      background: var(--ntp-modal-bg);
+      border-radius: 12px;
+      padding: 20px 22px 18px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title { font-size: 15px; font-weight: 500; }
+
+    .modal-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--ntp-text-muted);
+    }
+
+    .modal-field input {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--ntp-border);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ntp-text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .modal-field input:focus { border-color: var(--ntp-accent); }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .modal-btn {
+      height: 32px;
+      padding: 0 16px;
+      border-radius: 16px;
+      border: 1px solid var(--ntp-border);
+      background: transparent;
+      color: var(--ntp-accent);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .modal-btn.primary {
+      background: var(--ntp-accent);
+      border-color: var(--ntp-accent);
+      color: #fff;
     }
   </style>
 </head>
 <body>
-  <main>
-    <div id="clock">00:00</div>
-    <div id="date"></div>
-    <form id="search-form" role="search">
-      <svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
-        <circle cx="7" cy="7" r="4.9" />
-        <path d="M10.6 10.6L14 14" />
-      </svg>
-      <input type="text" id="search-input" placeholder="搜索或输入网址" aria-label="搜索或输入网址" autocomplete="off" spellcheck="false" autofocus />
-      <div class="engine">
-        <select id="engine-select" aria-label="搜索引擎">
+  <main class="ntp-main">
+    <!-- StealthBrowser Brand Logo -->
+    <div class="brand-logo" aria-label="StealthBrowser">
+      <img src="./icons/app-icon.png" alt="StealthBrowser" />
+      <span>StealthBrowser</span>
+    </div>
+
+    <!-- Google-style Pill Search Box (No Google Elements, Engine Selector on Right) -->
+    <form class="search-box" id="search-form" role="search">
+      <span class="search-icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="8.8" cy="8.8" r="5.5" />
+          <path d="M13 13l4 4" />
+        </svg>
+      </span>
+      <input
+        type="text"
+        class="search-input"
+        id="search-input"
+        placeholder="搜索或输入网址"
+        aria-label="搜索或输入网址"
+        autocomplete="off"
+        spellcheck="false"
+        autofocus
+      />
+      <div class="engine-wrap">
+        <select class="engine-select" id="engine-select" aria-label="选择搜索引擎">
           <option value="bing">Bing</option>
           <option value="google">Google</option>
           <option value="baidu">百度</option>
           <option value="ddg">DuckDuckGo</option>
         </select>
-        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3.5 6 8 10.5 12.5 6" />
+        <svg class="engine-chevron" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6l4 4 4-4" />
         </svg>
       </div>
     </form>
-    <nav aria-label="快捷访问">
-      <a href="https://www.google.com"><span><img src="./icons/google.ico" alt="" /></span>Google</a>
-      <a href="https://www.bing.com"><span><img src="./icons/bing.ico" alt="" /></span>Bing</a>
-      <a href="https://github.com"><span><img src="./icons/github.ico" alt="" /></span>GitHub</a>
-      <a href="./test-page.html" title="行为检测诊断">
-        <span>
-          <svg viewBox="0 0 16 16" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5.5 2h5M6.5 2v4l-4 6.2A1.2 1.2 0 0 0 3.5 14h9a1.2 1.2 0 0 0 1-1.8L9.5 6V2M5 9h6" />
-          </svg>
-        </span>诊断
-      </a>
-    </nav>
+
+    <!-- Chrome Circular Shortcut Tiles -->
+    <nav class="shortcuts-grid" id="shortcuts-grid" aria-label="快捷方式"></nav>
   </main>
+
+  <!-- Bottom-Right Customize Chrome Pill -->
+  <button type="button" class="customize-btn" id="btn-customize">
+    <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.5 2.8l2.7 2.7L6.2 14.5H3.5v-2.7l9-9z" />
+    </svg>
+    <span>自定义外观</span>
+  </button>
+
+  <!-- Add Shortcut Modal -->
+  <div class="modal-backdrop" id="shortcut-modal">
+    <form class="modal-card" id="shortcut-form">
+      <div class="modal-title">添加快捷方式</div>
+      <label class="modal-field">
+        <span>名称</span>
+        <input type="text" id="sc-name" required autocomplete="off" />
+      </label>
+      <label class="modal-field">
+        <span>网址</span>
+        <input type="text" id="sc-url" required placeholder="https://example.com" autocomplete="off" />
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn" id="sc-cancel">取消</button>
+        <button type="submit" class="modal-btn primary">完成</button>
+      </div>
+    </form>
+  </div>
 
   <script>
     const ENGINES = {
-      bing: 'https://www.bing.com/search?q=',
       google: 'https://www.google.com/search?q=',
+      bing: 'https://www.bing.com/search?q=',
       baidu: 'https://www.baidu.com/s?wd=',
       ddg: 'https://duckduckgo.com/?q='
     };
 
-    const clockEl = document.getElementById('clock');
-    const dateEl = document.getElementById('date');
-    const form = document.getElementById('search-form');
-    const input = document.getElementById('search-input');
-    const engineSelect = document.getElementById('engine-select');
+    const DEFAULT_SHORTCUTS = [
+      { title: 'Google', url: 'https://www.google.com', icon: './icons/google.ico' },
+      { title: 'GitHub', url: 'https://github.com', icon: './icons/github.ico' },
+      { title: 'Bing', url: 'https://www.bing.com', icon: './icons/bing.ico' },
+      { title: '行为检测诊断', url: './test-page.html', icon: '' }
+    ];
 
-    function updateTime() {
-      const now = new Date();
-      const h = String(now.getHours()).padStart(2, '0');
-      const m = String(now.getMinutes()).padStart(2, '0');
-      clockEl.textContent = `${h}:${m}`;
-      const weekday = now.toLocaleDateString('zh-CN', { weekday: 'long' });
-      dateEl.textContent = `${now.getMonth() + 1}月${now.getDate()}日　${weekday}`;
+    const params = new URLSearchParams(window.location.search);
+    const engineSelect = document.getElementById('engine-select');
+    const savedEngine = localStorage.getItem('ntp_search_engine') || params.get('engine') || 'bing';
+    if (ENGINES[savedEngine]) engineSelect.value = savedEngine;
+    engineSelect.addEventListener('change', () => {
+      try { localStorage.setItem('ntp_search_engine', engineSelect.value); } catch (_) {}
+    });
+
+    window.__applyChromeTheme = function (theme) {
+      document.documentElement.dataset.theme = theme || 'blue';
+    };
+    window.__applyChromeTheme(params.get('theme') || 'blue');
+
+    function loadShortcuts() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('chrome_ntp_shortcuts') || 'null');
+        if (Array.isArray(saved) && saved.length > 0) return saved;
+      } catch (_) {}
+      return [...DEFAULT_SHORTCUTS];
     }
 
-    updateTime();
-    setInterval(updateTime, 15000);
+    function saveShortcuts(list) {
+      try {
+        localStorage.setItem('chrome_ntp_shortcuts', JSON.stringify(list));
+      } catch (_) {}
+    }
 
-    form.addEventListener('submit', (e) => {
+    let shortcuts = loadShortcuts();
+
+    function renderShortcuts() {
+      const grid = document.getElementById('shortcuts-grid');
+      grid.innerHTML = '';
+
+      shortcuts.forEach((sc, idx) => {
+        const a = document.createElement('a');
+        a.className = 'tile';
+        a.href = sc.url;
+        a.title = sc.title;
+
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'tile-icon';
+        if (sc.icon) {
+          const img = document.createElement('img');
+          img.src = sc.icon;
+          img.alt = '';
+          iconWrap.appendChild(img);
+        } else if (sc.url.includes('test-page.html')) {
+          iconWrap.innerHTML =
+            '<svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2h5M6.5 2v4l-4 6.2A1.2 1.2 0 0 0 3.5 14h9a1.2 1.2 0 0 0 1-1.8L9.5 6V2M5 9h6"/></svg>';
+        } else {
+          const letter = document.createElement('span');
+          letter.style.cssText = 'font-size:18px;font-weight:600;';
+          letter.textContent = (sc.title || '?').charAt(0).toUpperCase();
+          iconWrap.appendChild(letter);
+        }
+
+        const label = document.createElement('span');
+        label.className = 'tile-label';
+        label.textContent = sc.title;
+
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'tile-remove';
+        rm.title = '移除快捷方式';
+        rm.textContent = '×';
+        rm.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          shortcuts.splice(idx, 1);
+          saveShortcuts(shortcuts);
+          renderShortcuts();
+        });
+
+        a.appendChild(iconWrap);
+        a.appendChild(label);
+        a.appendChild(rm);
+        grid.appendChild(a);
+      });
+
+      // Add Shortcut tile
+      if (shortcuts.length < 10) {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'tile';
+        addBtn.innerHTML =
+          '<span class="tile-icon"><svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4.5v11M4.5 10h11"/></svg></span><span class="tile-label">添加快捷方式</span>';
+        addBtn.addEventListener('click', () => {
+          document.getElementById('sc-name').value = '';
+          document.getElementById('sc-url').value = '';
+          document.getElementById('shortcut-modal').classList.add('open');
+          document.getElementById('sc-name').focus();
+        });
+        grid.appendChild(addBtn);
+      }
+    }
+
+    renderShortcuts();
+
+    // Add shortcut modal handlers
+    const modal = document.getElementById('shortcut-modal');
+    document.getElementById('sc-cancel').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('open');
+    });
+    document.getElementById('shortcut-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const q = input.value.trim();
+      const title = document.getElementById('sc-name').value.trim();
+      let url = document.getElementById('sc-url').value.trim();
+      if (!title || !url) return;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      shortcuts.push({ title, url, icon: '' });
+      saveShortcuts(shortcuts);
+      renderShortcuts();
+      modal.classList.remove('open');
+    });
+
+    // Customize Chrome pill opens browser's Appearance side panel
+    document.getElementById('btn-customize').addEventListener('click', () => {
+      window.location.hash = 'chrome-customize';
+      setTimeout(() => {
+        if (window.location.hash === '#chrome-customize') {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      }, 100);
+    });
+
+    // Search form submission
+    document.getElementById('search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('search-input').value.trim();
       if (!q) return;
 
       if (q === 'stealth://test') {
