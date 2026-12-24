@@ -66,4 +66,4 @@ Electron（Chromium `WebContentsView`）+ CDP + 原生 HTML / CSS / JavaScript�
 
 ## 开源许可
 
-本项目使用 [MIT License](LICENSE)。
+本项目使用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)。
