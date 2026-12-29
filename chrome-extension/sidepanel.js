@@ -21,7 +21,7 @@ function redactSensitiveText(text) {
     .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[已脱敏邮箱]')
     .replace(/(?<!\d)1[3-9]\d{9}(?!\d)/g, '[已脱敏手机号]')
     .replace(/(?<!\d)[1-9]\d{5}(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)/g, '[已脱敏证件号]')
-    .replace(/(?<!\d)(?:\d[ -]?){16,19}(?!\d)/g, '[已脱敏卡号]');
+    .replace(/(?<!\d)\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}(?:[ -]\d{1,3})?(?!\d)/g, '[已脱敏卡号]');
 }
 
 async function refreshActiveTabTitle() {
@@ -29,14 +29,36 @@ async function refreshActiveTabTitle() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     document.getElementById('tab-ref').textContent =
       tab && tab.title ? tab.title.slice(0, 26) : '当前标签页';
+    const favEl = document.getElementById('tab-favicon');
+    const fbEl = document.getElementById('tab-fallback');
+    if (favEl && fbEl) {
+      if (tab && tab.favIconUrl && !tab.favIconUrl.startsWith('chrome://')) {
+        if (favEl.src !== tab.favIconUrl) favEl.src = tab.favIconUrl;
+        favEl.hidden = false;
+        fbEl.hidden = true;
+      } else {
+        favEl.removeAttribute('src');
+        favEl.hidden = true;
+        fbEl.hidden = false;
+      }
+    }
   } catch (_) {}
 }
 
 chrome.tabs.onActivated.addListener(refreshActiveTabTitle);
 chrome.tabs.onUpdated.addListener((_id, info) => {
-  if (info.title) refreshActiveTabTitle();
+  if (info.title || info.favIconUrl) refreshActiveTabTitle();
 });
 refreshActiveTabTitle();
+
+const tabFavEl = document.getElementById('tab-favicon');
+if (tabFavEl) {
+  tabFavEl.addEventListener('error', () => {
+    tabFavEl.hidden = true;
+    const fb = document.getElementById('tab-fallback');
+    if (fb) fb.hidden = false;
+  });
+}
 
 chrome.storage.local.get('aiSettings', (res) => {
   if (res && res.aiSettings) {
@@ -45,7 +67,10 @@ chrome.storage.local.get('aiSettings', (res) => {
   document.getElementById('api-key').value = aiSettings.apiKey || '';
   document.getElementById('base-url').value = aiSettings.baseUrl || 'https://api.deepseek.com';
   document.getElementById('model-select').value = aiSettings.model || 'deepseek-chat';
-  document.getElementById('redact-pii').checked = aiSettings.redactPii !== false;
+  const redactChecked = aiSettings.redactPii !== false;
+  document.getElementById('redact-pii').checked = redactChecked;
+  const redactChip = document.getElementById('redact-chip');
+  if (redactChip) redactChip.classList.toggle('active', redactChecked);
   if (!aiSettings.apiKey) {
     document.getElementById('drawer').hidden = false;
   }
@@ -94,6 +119,8 @@ document.getElementById('model-select').addEventListener('change', (e) => {
 });
 
 document.getElementById('redact-pii').addEventListener('change', (e) => {
+  const redactChip = document.getElementById('redact-chip');
+  if (redactChip) redactChip.classList.toggle('active', e.target.checked);
   saveAiSettings({ redactPii: e.target.checked });
 });
 
@@ -103,6 +130,37 @@ document.getElementById('btn-tab-chip').addEventListener('click', () => {
   document.getElementById('tab-x').textContent = includePage ? '×' : '+';
 });
 
+const inputEl = document.getElementById('ai-input');
+const sendBtnEl = document.getElementById('btn-send');
+
+function syncSendBtn() {
+  const streaming = Boolean(activeAbort);
+  const hasText = inputEl.value.trim().length > 0;
+  sendBtnEl.classList.toggle('streaming', streaming);
+  sendBtnEl.classList.toggle('ready', !streaming && hasText);
+  sendBtnEl.disabled = !streaming && !hasText;
+  sendBtnEl.title = streaming ? '停止生成' : '发送';
+}
+
+function autoResizeInput() {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+}
+
+inputEl.addEventListener('input', () => {
+  autoResizeInput();
+  syncSendBtn();
+});
+
+const messagesEl = document.getElementById('messages');
+const spHeaderEl = document.getElementById('sp-header');
+if (messagesEl && spHeaderEl) {
+  messagesEl.addEventListener('scroll', () => {
+    spHeaderEl.classList.toggle('scrolled', messagesEl.scrollTop > 4);
+  });
+}
+syncSendBtn();
+
 document.getElementById('btn-new').addEventListener('click', () => {
   if (activeAbort) {
     activeAbort.abort();
@@ -111,14 +169,14 @@ document.getElementById('btn-new').addEventListener('click', () => {
   chatHistory = [];
   document.querySelectorAll('#messages .msg').forEach((n) => n.remove());
   document.getElementById('welcome').hidden = false;
-  document.getElementById('btn-send').classList.remove('streaming');
+  if (spHeaderEl) spHeaderEl.classList.remove('scrolled');
+  syncSendBtn();
 });
 
 document.querySelectorAll('.sug-btn').forEach((btn) => {
   btn.addEventListener('click', () => sendPrompt(btn.dataset.prompt));
 });
 
-const inputEl = document.getElementById('ai-input');
 inputEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
@@ -131,12 +189,14 @@ document.getElementById('ai-form').addEventListener('submit', (e) => {
   if (activeAbort) {
     activeAbort.abort();
     activeAbort = null;
-    document.getElementById('btn-send').classList.remove('streaming');
+    syncSendBtn();
     return;
   }
   const text = inputEl.value.trim();
   if (!text) return;
   inputEl.value = '';
+  autoResizeInput();
+  syncSendBtn();
   sendPrompt(text);
 });
 
@@ -162,11 +222,10 @@ async function sendPrompt(text) {
   chatHistory.push({ role: 'user', content: text });
 
   const assistantEl = appendMsg('assistant', '思考中…');
-  const sendBtn = document.getElementById('btn-send');
-  sendBtn.classList.add('streaming');
 
   const controller = new AbortController();
   activeAbort = controller;
+  syncSendBtn();
 
   try {
     const messagesPayload = [];
@@ -266,6 +325,6 @@ async function sendPrompt(text) {
     }
   } finally {
     activeAbort = null;
-    sendBtn.classList.remove('streaming');
+    syncSendBtn();
   }
 }

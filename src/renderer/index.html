@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="blue">
+<html lang="zh-CN" data-theme="grey">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: http: data:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
@@ -118,13 +118,11 @@
           </svg>
         </button>
 
-        <!-- Privacy Shield Extension Icon -->
-        <button type="button" class="tb-btn shield-btn" id="btn-privacy" title="隐私与防检测设置 (⇧⌘P)">
-          <svg viewBox="0 0 18 18" width="17" height="17" fill="none">
-            <path d="M9 1.8L3 4.2v4.4c0 3.7 2.5 6.4 6 7.4 3.5-1 6-3.7 6-7.4V4.2L9 1.8z" fill="#34a853" />
-            <path d="M6.4 9.1l1.8 1.8 3.5-3.6" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- One-Click Burn Session Button -->
+        <button type="button" class="tb-btn burn-btn" id="btn-burn" title="一键焚毁所有标签页、Cookie、历史与剪贴板 (⇧⌘⌫)">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.5 2.5c.6 2.8-1.8 4.2-1.8 6.4 0 1.2.9 2.1 2 2.1 1.4 0 2.3-1.2 2.3-2.9 1.6 1.2 2.5 3 2.5 4.9a5.5 5.5 0 1 1-11 0c0-3.1 2.2-5.7 4-7.5.6-.6 1.4-1.7 2-3z" />
           </svg>
-          <span class="shield-mini-badge" id="tb-shield-badge">7</span>
         </button>
 
         <!-- Chrome Side Panel Toggle Icon -->
@@ -172,38 +170,46 @@
         </button>
       </div>
     </div>
+
+    <!-- Subtle Chrome loading progress shimmer bar -->
+    <div class="chrome-load-bar" id="chrome-load-bar" aria-hidden="true"></div>
   </header>
 
   <!-- Chrome Floating Rounded Side Panel Card -->
   <aside class="side-panel" id="side-panel" aria-hidden="true" data-view="ai">
     <!-- Shared Chrome Side Panel Header with View Switcher -->
-    <div class="sp-header">
+    <div class="sp-header" id="sp-header">
       <div class="sp-header-left">
-        <select class="sp-switcher" id="sp-switcher" aria-label="侧边栏视图">
-          <option value="ai">DeepSeek</option>
-          <option value="bookmarks">书签</option>
-          <option value="history">历史记录</option>
-          <option value="downloads">下载内容</option>
-          <option value="privacy">隐私防护</option>
-          <option value="appearance">自定义外观</option>
-        </select>
+        <div class="sp-switcher-wrap">
+          <select class="sp-switcher" id="sp-switcher" aria-label="侧边栏视图">
+            <option value="ai">DeepSeek</option>
+            <option value="bookmarks">书签</option>
+            <option value="history">历史记录</option>
+            <option value="downloads">下载内容</option>
+            <option value="privacy">隐私防护</option>
+            <option value="appearance">自定义外观</option>
+          </select>
+          <svg class="sp-switcher-chevron" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 8l4 4 4-4" />
+          </svg>
+        </div>
       </div>
       <div class="sp-header-actions">
         <button type="button" class="sp-icon-btn sp-ai-only" id="btn-ai-new" title="新建对话">
-          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-            <path d="M8 3v10M3 8h10" />
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
         <button type="button" class="sp-icon-btn sp-ai-only" id="btn-ai-settings" title="DeepSeek API 设置">
-          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="8" cy="8" r="2.2" />
-            <path d="M13 9.7a1 1 0 0 0 .2 1.1l.04.04a1.25 1.25 0 1 1-1.76 1.76l-.04-.04a1 1 0 0 0-1.1-.2 1 1 0 0 0-.62.94v.1a1.25 1.25 0 1 1-2.5 0v-.05a1 1 0 0 0-.66-.94 1 1 0 0 0-1.1.2l-.04.04a1.25 1.25 0 1 1-1.76-1.76l.04-.04a1 1 0 0 0 .2-1.1 1 1 0 0 0-.94-.62h-.1a1.25 1.25 0 1 1 0-2.5h.05a1 1 0 0 0 .94-.66 1 1 0 0 0-.2-1.1l-.04-.04a1.25 1.25 0 1 1 1.76-1.76l.04.04a1 1 0 0 0 1.1.2h.05a1 1 0 0 0 .61-.94v-.1a1.25 1.25 0 1 1 2.5 0v.05a1 1 0 0 0 .62.94 1 1 0 0 0 1.1-.2l.04-.04a1.25 1.25 0 1 1 1.76 1.76l-.04.04a1 1 0 0 0-.2 1.1v.05a1 1 0 0 0 .94.61h.1a1.25 1.25 0 1 1 0 2.5h-.05a1 1 0 0 0-.94.62z" />
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
         </button>
         <span class="shield-pill sp-privacy-only" id="shield-count">7/7</span>
         <button type="button" class="sp-icon-btn sp-close-btn" data-close-panel title="关闭">
-          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-            <path d="M4 4l8 8M12 4l-8 8" />
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
           </svg>
         </button>
       </div>
@@ -233,15 +239,41 @@
       <div class="ai-messages" id="ai-messages">
         <div class="ai-welcome" id="ai-welcome">
           <div class="ai-orb">
-            <img src="./icons/deepseek-color.svg" width="32" height="32" alt="" />
+            <img src="./icons/deepseek-color.svg" width="30" height="30" alt="" />
           </div>
           <div class="ai-welcome-title">我可以帮你了解此页面</div>
-          <div class="ai-welcome-sub">基于 DeepSeek · 静默读取 · 自动隐私脱敏</div>
           <div class="ai-suggestions">
-            <button type="button" class="sug-btn" data-prompt="请简洁总结当前标签页的核心内容。">✦ 总结此标签页</button>
-            <button type="button" class="sug-btn" data-prompt="请提炼当前页面的 3 到 5 个核心要点。">◈ 提炼核心要点</button>
-            <button type="button" class="sug-btn" data-prompt="请将当前页面（或我选中的部分）翻译成自然流畅的中文。">文 翻译主要内容</button>
-            <button type="button" class="sug-btn" data-prompt="请通俗易懂地解释当前页面的重点概念或我选中的内容。">◎ 解释重点概念</button>
+            <button type="button" class="sug-btn" data-prompt="请简洁总结当前标签页的核心内容。">
+              <svg class="sug-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+                <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+              </svg>
+              <span>总结此标签页</span>
+            </button>
+            <button type="button" class="sug-btn" data-prompt="请提炼当前页面的 3 到 5 个核心要点。">
+              <svg class="sug-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 6h11M9 12h11M9 18h11" />
+                <circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none" />
+                <circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none" />
+                <circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none" />
+              </svg>
+              <span>提炼核心要点</span>
+            </button>
+            <button type="button" class="sug-btn" data-prompt="请将当前页面（或我选中的部分）翻译成自然流畅的中文。">
+              <svg class="sug-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6h10M9 4v2m3 0c-.8 3.2-2.8 6-6 8" />
+                <path d="M6.5 9.5c1.2 1.8 3 3.3 5 4.3" />
+                <path d="M13.5 20l3.5-9 3.5 9M14.7 17h4.6" />
+              </svg>
+              <span>翻译主要内容</span>
+            </button>
+            <button type="button" class="sug-btn" data-prompt="请通俗易懂地解释当前页面的重点概念或我选中的内容。">
+              <svg class="sug-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18h6M10 21h4" />
+                <path d="M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.2 1.4 1.3 2.4h5c.1-1 .6-1.8 1.3-2.4A6 6 0 0 0 12 3z" />
+              </svg>
+              <span>解释重点概念</span>
+            </button>
           </div>
         </div>
       </div>
@@ -251,7 +283,11 @@
         <form class="ai-composer" id="ai-form">
           <div class="composer-top">
             <button type="button" class="tab-chip active" id="btn-ai-tab-chip" title="点击切换是否附带当前标签页内容">
-              <span class="chip-dot"></span>
+              <img class="chip-favicon" id="ai-tab-favicon" alt="" hidden />
+              <svg class="chip-fallback-icon" id="ai-tab-fallback" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" />
+                <path d="M3.5 10h13M10 3a10.5 10.5 0 0 1 0 14M10 3a10.5 10.5 0 0 0 0 14" />
+              </svg>
               <span class="chip-text" id="ai-tab-ref">新标签页</span>
               <span class="chip-x" id="ai-tab-x">×</span>
             </button>
@@ -259,23 +295,35 @@
           <textarea id="ai-input" rows="1" placeholder="问问 DeepSeek…"></textarea>
           <div class="composer-bar">
             <div class="composer-tools">
-              <select class="model-select" id="ai-model-select" aria-label="DeepSeek 模型">
-                <option value="deepseek-chat">DeepSeek V3</option>
-                <option value="deepseek-reasoner">DeepSeek R1</option>
-              </select>
-              <label class="redact-pill" title="发送前自动遮蔽邮箱、手机号、证件号与 API 密钥">
-                <input type="checkbox" id="ai-redact-pii" checked />
+              <div class="ghost-select-wrap">
+                <select class="ghost-select" id="ai-model-select" aria-label="DeepSeek 模型">
+                  <option value="deepseek-chat">DeepSeek V3</option>
+                  <option value="deepseek-reasoner">DeepSeek R1</option>
+                </select>
+                <svg class="ghost-select-chevron" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 8l4 4 4-4" />
+                </svg>
+              </div>
+              <label class="ghost-pill redact-chip active" id="ai-redact-chip" title="发送前自动遮蔽邮箱、手机号、证件号与 API 密钥">
+                <input type="checkbox" class="sr-only" id="ai-redact-pii" checked />
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
+                  <path d="M9.5 12l1.8 1.8 3.4-3.6" />
+                </svg>
                 <span>隐私脱敏</span>
               </label>
             </div>
-            <button type="submit" class="send-btn" id="btn-ai-send" title="发送 (Enter)">
-              <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 14V4M4.5 8.5 9 4l4.5 4.5" />
+            <button type="submit" class="send-btn" id="btn-ai-send" title="发送 (Enter)" disabled>
+              <svg class="send-icon-arrow" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 15V5M5.5 9.5L10 5l4.5 4.5" />
+              </svg>
+              <svg class="send-icon-stop" viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <rect x="5" y="5" width="10" height="10" rx="2" />
               </svg>
             </button>
           </div>
         </form>
-        <div class="ai-footnote">无痕对话仅存内存 · 网页无法感知读取</div>
+        <div class="ai-footnote">内容由 DeepSeek 生成，请注意核实</div>
       </div>
     </div>
 
@@ -314,102 +362,186 @@
     <!-- VIEW 5: Privacy Shield Side Panel -->
     <div class="sp-view" id="sp-view-privacy">
       <div class="sp-scroll">
-        <div class="quick-bar">
-          <button type="button" class="pill-btn primary" id="btn-enable-all">全部开启</button>
-          <button type="button" class="pill-btn" id="btn-disable-all">全部暂停</button>
-        </div>
-
-        <div class="sec-label">页面与焦点</div>
-        <div class="set-card">
-          <label class="set-row">
-            <div class="set-info">
-              <div class="set-title">标签页可见性</div>
-              <div class="set-desc">切标签页或最小化时，页面始终显示可见</div>
-            </div>
-            <input type="checkbox" class="switch" data-key="tabVisibility" checked />
-          </label>
-          <label class="set-row">
-            <div class="set-info">
-              <div class="set-title">窗口焦点</div>
-              <div class="set-desc">切应用或窗口失焦时，页面仍认为已聚焦</div>
-            </div>
-            <input type="checkbox" class="switch" data-key="windowFocus" checked />
-          </label>
-          <label class="set-row">
-            <div class="set-info">
-              <div class="set-title">退出全屏无感知</div>
-              <div class="set-desc">退出全屏时不向页面发送状态变化通知</div>
-            </div>
-            <input type="checkbox" class="switch" data-key="fullscreen" checked />
-          </label>
-          <label class="set-row indented">
-            <div class="set-info">
-              <div class="set-title">始终报告为全屏</div>
-              <div class="set-desc">未进入全屏时，页面也读取到全屏状态</div>
-            </div>
-            <input type="checkbox" class="switch" data-key="alwaysFullscreen" />
-          </label>
-        </div>
-
-        <div class="sec-label">窗口尺寸与分屏</div>
-        <div class="set-card">
-          <label class="set-row">
-            <div class="set-info">
-              <div class="set-title">窗口尺寸伪装</div>
-              <div class="set-desc">分屏或缩放不触发 resize，固定上报下方尺寸</div>
-            </div>
-            <input type="checkbox" class="switch" data-key="windowResize" checked />
-          </label>
-          <div class="dim-box" id="dim-box">
-            <div class="preset-row">
-              <button type="button" class="preset-btn active" data-w="1920" data-h="1080">1920×1080</button>
-              <button type="button" class="preset-btn" data-w="1440" data-h="900">1440×900</button>
-              <button type="button" class="preset-btn" data-w="2560" data-h="1440">2560×1440</button>
-            </div>
-            <div class="custom-dim">
-              <label><span>宽</span><input type="number" id="spoof-width" min="800" max="7680" value="1920" /></label>
-              <span>×</span>
-              <label><span>高</span><input type="number" id="spoof-height" min="600" max="4320" value="1080" /></label>
-              <button type="button" class="mini-btn" id="btn-apply-dim">应用</button>
-            </div>
+        <div class="privacy-stats-grid" id="privacy-stats-grid">
+          <div class="pstat-card">
+            <div class="pstat-val" id="stat-trackers">0</div>
+            <div class="pstat-label">已拦跟踪器</div>
+          </div>
+          <div class="pstat-card">
+            <div class="pstat-val" id="stat-params">0</div>
+            <div class="pstat-label">已洗追踪参数</div>
+          </div>
+          <div class="pstat-card">
+            <div class="pstat-val" id="stat-cookies">0</div>
+            <div class="pstat-label">已拦第三方Cookie</div>
+          </div>
+          <div class="pstat-card">
+            <div class="pstat-val" id="stat-https">0</div>
+            <div class="pstat-label">HTTPS 升级</div>
           </div>
         </div>
 
-        <div class="sec-label">交互与快捷键</div>
-        <div class="set-card">
-          <label class="set-row">
+        <div class="sec-label">安全浏览</div>
+        <div class="set-card sp-sb-card">
+          <label class="sp-sb-opt" data-sp-level="enhanced">
+            <input type="radio" class="sp-sb-radio" name="sp-protection-level" value="enhanced" id="sp-radio-enhanced" checked />
             <div class="set-info">
-              <div class="set-title">右键菜单防护</div>
-              <div class="set-desc">使用系统右键菜单，不向页面发送右键事件</div>
+              <div class="set-title">增强型保护</div>
+              <div class="set-desc">全套防追踪、第三方 Cookie 拦截、反指纹、WebRTC 防泄漏与行为防检测</div>
             </div>
-            <input type="checkbox" class="switch" data-key="contextMenu" checked />
           </label>
-          <label class="set-row">
+          <label class="sp-sb-opt" data-sp-level="standard">
+            <input type="radio" class="sp-sb-radio" name="sp-protection-level" value="standard" id="sp-radio-standard" />
             <div class="set-info">
-              <div class="set-title">剪贴板防护</div>
-              <div class="set-desc">静默处理复制、剪切、粘贴与全选</div>
+              <div class="set-title">标准保护</div>
+              <div class="set-desc">拦截跟踪器、清洗参数、HTTPS 升级与严格权限，兼顾日常兼容性</div>
             </div>
-            <input type="checkbox" class="switch" data-key="clipboard" checked />
           </label>
-          <label class="set-row">
+          <label class="sp-sb-opt" data-sp-level="off">
+            <input type="radio" class="sp-sb-radio" name="sp-protection-level" value="off" id="sp-radio-off" />
             <div class="set-info">
-              <div class="set-title">快捷键防护</div>
-              <div class="set-desc">阻止页面捕获 ⌘/Ctrl/Alt、Esc 与 F1–F12</div>
+              <div class="set-title">不保护（不建议）</div>
+              <div class="set-desc">暂停网络拦截与防检测，仅保留纯内存无痕模式</div>
             </div>
-            <input type="checkbox" class="switch" data-key="shortcuts" checked />
           </label>
         </div>
 
-        <div class="sec-label">无痕会话</div>
+        <div class="sec-label">防窥与会话工具</div>
         <div class="set-card">
+          <label class="set-row">
+            <div class="set-info">
+              <div class="set-title">防截屏 / 防录屏保护</div>
+              <div class="set-desc">截图与共享屏幕无法捕获本窗口</div>
+            </div>
+            <input type="checkbox" class="switch" data-key="contentProtection" />
+          </label>
+          <label class="set-row">
+            <div class="set-info">
+              <div class="set-title">剪贴板 30 秒自动清空</div>
+              <div class="set-desc">复制敏感内容后 30 秒自动抹除</div>
+            </div>
+            <input type="checkbox" class="switch" data-key="clipboardAutoClear" />
+          </label>
           <div class="set-row">
             <div class="set-info">
-              <div class="set-title">纯内存无痕模式</div>
-              <div class="set-desc">关闭浏览器自动清空 Cookie、缓存与存储</div>
+              <div class="set-title">独立隔离容器标签页</div>
+              <div class="set-desc">独立 Cookie 沙盒，关闭即销毁 (⇧⌘N)</div>
             </div>
-            <button type="button" class="mini-btn danger" id="btn-clear-data">立即清除</button>
+            <button type="button" class="mini-btn" id="btn-new-isolated">新建隔离页</button>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">指纹随机种子</div>
+              <div class="set-desc">立即切换全新浏览器指纹特征</div>
+            </div>
+            <button type="button" class="mini-btn" id="btn-rotate-fp">刷新指纹</button>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">清除痕迹 / 一键焚毁</div>
+              <div class="set-desc">清空会话或焚毁全部标签页与剪贴板</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="mini-btn" id="btn-clear-data">清除</button>
+              <button type="button" class="mini-btn danger" id="btn-burn-panel">焚毁</button>
+            </div>
           </div>
         </div>
+
+        <details class="sp-advanced">
+          <summary>
+            <span>自定义单项开关</span>
+            <svg class="sp-adv-chev" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </summary>
+          <div class="sp-advanced-body">
+            <div class="sec-label">网络与反指纹</div>
+            <div class="set-card">
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">拦截第三方跟踪器与埋点</div></div>
+                <input type="checkbox" class="switch" data-key="blockTrackers" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">自动清洗 URL 追踪参数</div></div>
+                <input type="checkbox" class="switch" data-key="stripTrackingParams" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">阻止第三方 Cookie</div></div>
+                <input type="checkbox" class="switch" data-key="blockThirdPartyCookies" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">精简 Referer 并发送 GPC</div></div>
+                <input type="checkbox" class="switch" data-key="stripReferer" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">强制 HTTPS 升级</div></div>
+                <input type="checkbox" class="switch" data-key="httpsOnly" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">WebRTC 防 IP 泄漏</div></div>
+                <input type="checkbox" class="switch" data-key="blockWebRtc" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">严格权限管控</div></div>
+                <input type="checkbox" class="switch" data-key="strictPermissions" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">Canvas / WebGL / 音频反指纹</div></div>
+                <input type="checkbox" class="switch" data-key="antiFingerprint" checked />
+              </label>
+            </div>
+
+            <div class="sec-label">网页行为防检测</div>
+            <div class="set-card">
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">标签页可见性</div></div>
+                <input type="checkbox" class="switch" data-key="tabVisibility" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">窗口焦点</div></div>
+                <input type="checkbox" class="switch" data-key="windowFocus" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">退出全屏无感知</div></div>
+                <input type="checkbox" class="switch" data-key="fullscreen" checked />
+              </label>
+              <label class="set-row indented">
+                <div class="set-info"><div class="set-title">始终报告为全屏</div></div>
+                <input type="checkbox" class="switch" data-key="alwaysFullscreen" />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">窗口尺寸伪装</div></div>
+                <input type="checkbox" class="switch" data-key="windowResize" checked />
+              </label>
+              <div class="dim-box" id="dim-box">
+                <div class="preset-row">
+                  <button type="button" class="preset-btn active" data-w="1920" data-h="1080">1920×1080</button>
+                  <button type="button" class="preset-btn" data-w="1440" data-h="900">1440×900</button>
+                  <button type="button" class="preset-btn" data-w="2560" data-h="1440">2560×1440</button>
+                </div>
+                <div class="custom-dim">
+                  <label><span>宽</span><input type="number" id="spoof-width" min="800" max="7680" value="1920" /></label>
+                  <span>×</span>
+                  <label><span>高</span><input type="number" id="spoof-height" min="600" max="4320" value="1080" /></label>
+                  <button type="button" class="mini-btn" id="btn-apply-dim">应用</button>
+                </div>
+              </div>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">右键菜单防护</div></div>
+                <input type="checkbox" class="switch" data-key="contextMenu" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">剪贴板防护</div></div>
+                <input type="checkbox" class="switch" data-key="clipboard" checked />
+              </label>
+              <label class="set-row">
+                <div class="set-info"><div class="set-title">快捷键防护</div></div>
+                <input type="checkbox" class="switch" data-key="shortcuts" checked />
+              </label>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 
@@ -417,31 +549,22 @@
     <div class="sp-view" id="sp-view-appearance">
       <div class="sp-scroll">
         <div class="sec-label">外观主题</div>
-        <div class="theme-grid" id="theme-grid">
-          <button type="button" class="theme-swatch" data-theme-pick="blue" title="Chrome 默认蓝">
-            <span class="swatch-circle" style="background: linear-gradient(135deg, #d3e3fd 50%, #0b57d0 50%);"></span>
-            <span>默认蓝</span>
-          </button>
-          <button type="button" class="theme-swatch" data-theme-pick="grey" title="经典浅灰">
-            <span class="swatch-circle" style="background: linear-gradient(135deg, #dee1e6 50%, #5f6368 50%);"></span>
-            <span>经典灰</span>
-          </button>
-          <button type="button" class="theme-swatch" data-theme-pick="dark" title="深色模式">
-            <span class="swatch-circle" style="background: linear-gradient(135deg, #202124 50%, #8ab4f8 50%);"></span>
-            <span>深色</span>
-          </button>
-          <button type="button" class="theme-swatch" data-theme-pick="green" title="青翠绿">
-            <span class="swatch-circle" style="background: linear-gradient(135deg, #d3ebd8 50%, #146c2e 50%);"></span>
-            <span>青翠绿</span>
-          </button>
-          <button type="button" class="theme-swatch" data-theme-pick="rose" title="柔粉红">
-            <span class="swatch-circle" style="background: linear-gradient(135deg, #f8d8d8 50%, #b3261e 50%);"></span>
-            <span>柔粉红</span>
-          </button>
-          <button type="button" class="theme-swatch" data-theme-pick="lavender" title="薰衣草紫">
-            <span class="swatch-circle" style="background: linear-gradient(135deg, #e4dcfa 50%, #65558f 50%);"></span>
-            <span>薰衣草</span>
-          </button>
+        <div class="wheel-card" id="wheel-card">
+          <div class="wheel-wrap" id="wheel-wrap" title="拖动选择颜色（实时渲染）">
+            <canvas class="color-wheel-canvas" id="color-wheel-canvas" width="352" height="352"></canvas>
+            <div class="wheel-thumb" id="wheel-thumb"></div>
+          </div>
+          <div class="wheel-slider-row">
+            <span class="palette-slider-label">明度</span>
+            <input type="range" class="palette-light-slider" id="palette-light-slider" min="18" max="96" value="94" />
+          </div>
+          <div class="wheel-footer">
+            <div class="wheel-meta">
+              <span class="wheel-preview-dot" id="wheel-preview-dot"></span>
+              <span class="palette-hex" id="palette-hex-label">#EEF0F2</span>
+            </div>
+            <button type="button" class="palette-reset-btn" id="palette-reset-btn">重置</button>
+          </div>
         </div>
 
         <div class="sec-label">工具栏与搜索引擎</div>

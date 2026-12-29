@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="grey">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StealthBrowser 新功能</title>
+  <link rel="icon" href="./icons/app-icon.png" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface-media: #f1f3f4;
+      --footer-bg: #f8f9fa;
+      --text: #202124;
+      --text-2: #5f6368;
+      --border: #e8eaed;
+      --btn-outline-border: #dadce0;
+      --accent: #1a73e8;
+      --accent-hover: #1765cc;
+      --accent-soft: #e8f0fe;
+      --img-shadow: 0 10px 32px rgba(32, 33, 36, 0.12), 0 2px 6px rgba(32, 33, 36, 0.06);
+      --expand-blue-bg: #d3e3fd;
+      --expand-blue-fg: #1a73e8;
+      --expand-yellow-bg: #fef7e0;
+      --expand-yellow-fg: #b06000;
+      --expand-green-bg: #ceead6;
+      --expand-green-fg: #137333;
+      --expand-red-bg: #fad2cf;
+      --expand-red-fg: #c5221f;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #202124;
+      --surface-media: #292a2d;
+      --footer-bg: #171717;
+      --text: #e8eaed;
+      --text-2: #9aa0a6;
+      --border: #3c4043;
+      --btn-outline-border: #5f6368;
+      --accent: #8ab4f8;
+      --accent-hover: #aecbfa;
+      --accent-soft: rgba(138, 180, 248, 0.14);
+      --img-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      --expand-blue-bg: rgba(138, 180, 248, 0.2);
+      --expand-blue-fg: #8ab4f8;
+      --expand-yellow-bg: rgba(253, 214, 99, 0.2);
+      --expand-yellow-fg: #fdd663;
+      --expand-green-bg: rgba(129, 201, 149, 0.2);
+      --expand-green-fg: #81c995;
+      --expand-red-bg: rgba(242, 139, 130, 0.2);
+      --expand-red-fg: #f28b82;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-snap-type: y proximity;
+      background: var(--bg);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    /* =========================================================================
+       Top Minimalist Chrome-Style Header (64px)
+       ========================================================================= */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 64px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 36px;
+      gap: 24px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      flex-shrink: 0;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+    }
+
+    .brand-ver {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
+      margin-left: 2px;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-nav a {
+      padding: 7px 12px;
+      border-radius: 999px;
+      text-decoration: none;
+      color: var(--text-2);
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.14s, background 0.14s;
+      white-space: nowrap;
+    }
+
+    .top-nav a:hover {
+      color: var(--text);
+      background: var(--surface-media);
+    }
+
+    .top-nav a.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Pill Buttons (Exact Google Chrome Style) */
+    .pill-btn {
+      height: 44px;
+      padding: 0 24px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    }
+
+    .pill-btn:active { transform: scale(0.98); }
+
+    .pill-btn.sm {
+      height: 38px;
+      padding: 0 20px;
+      font-size: 14px;
+    }
+
+    .pill-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .pill-primary { color: #202124; }
+    .pill-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 1px 4px rgba(26, 115, 232, 0.3);
+    }
+
+    .pill-outline {
+      background: transparent;
+      border-color: var(--btn-outline-border);
+      color: var(--accent);
+    }
+    .pill-outline:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    /* =========================================================================
+       Full-Viewport Vertical Feature Pages (1 Section = 1 Clean Screen)
+       ========================================================================= */
+    .feature-page {
+      min-height: calc(100vh - 64px);
+      scroll-snap-align: start;
+      scroll-margin-top: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 56px 56px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .feature-page:last-of-type {
+      border-bottom: none;
+    }
+
+    .feature-inner {
+      width: 100%;
+      max-width: 1320px;
+      display: grid;
+      grid-template-columns: minmax(320px, 38%) 1fr;
+      gap: 56px;
+      align-items: center;
+    }
+
+    /* Left Copy Column */
+    .feature-copy h2 {
+      font-size: clamp(28px, 2.8vw, 36px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.24;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+
+    .feature-desc {
+      font-size: 15px;
+      color: var(--text-2);
+      line-height: 1.68;
+      margin-bottom: 20px;
+    }
+
+    .feature-steps {
+      padding-left: 20px;
+      margin-bottom: 20px;
+      color: var(--text-2);
+      font-size: 14.5px;
+      line-height: 1.72;
+    }
+
+    .feature-steps li + li {
+      margin-top: 4px;
+    }
+
+    .feature-tip {
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.65;
+      margin-bottom: 28px;
+    }
+
+    .feature-tip strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .feature-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Right Real Screenshot Stage */
+    .media-stage {
+      position: relative;
+      background: var(--surface-media);
+      border-radius: 28px;
+      padding: 28px 28px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .media-frame {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--img-shadow);
+      cursor: zoom-in;
+      background: var(--bg);
+      transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .media-frame:hover {
+      transform: translateY(-2px);
+    }
+
+    .media-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Google-style Tinted Expand Corner Button */
+    .expand-btn {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .expand-btn:hover {
+      transform: scale(1.06);
+      filter: brightness(0.95);
+    }
+
+    .expand-blue { background: var(--expand-blue-bg); color: var(--expand-blue-fg); }
+    .expand-yellow { background: var(--expand-yellow-bg); color: var(--expand-yellow-fg); }
+    .expand-green { background: var(--expand-green-bg); color: var(--expand-green-fg); }
+    .expand-red { background: var(--expand-red-bg); color: var(--expand-red-fg); }
+
+    /* =========================================================================
+       Minimalist Footer (Google Grey Surface)
+       ========================================================================= */
+    .site-footer {
+      background: var(--footer-bg);
+      border-top: 1px solid var(--border);
+      padding: 28px 56px;
+    }
+
+    .footer-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-2);
+      font-size: 13.5px;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links button {
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-family: inherit;
+      font-size: 13.5px;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .footer-links button:hover {
+      color: var(--text);
+      text-decoration: underline;
+    }
+
+    /* =========================================================================
+       Fullscreen Lightbox for Real Screenshots
+       ========================================================================= */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(32, 33, 36, 0.84);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: min(1360px, 94vw);
+      max-height: 90vh;
+      border-radius: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+      cursor: default;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    @media (max-width: 1024px) {
+      .top-bar { padding: 0 20px; }
+      .top-nav { display: none; }
+      .feature-page { padding: 36px 24px; min-height: auto; }
+      .feature-inner { grid-template-columns: 1fr; gap: 28px; }
+      .media-stage { order: -1; padding: 18px; border-radius: 20px; }
+      .site-footer { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Minimalist Sticky Top Bar -->
+  <header class="top-bar">
+    <div class="top-left">
+      <a class="brand" href="#sec-safe-browsing">
+        <img src="./icons/app-icon.png" alt="StealthBrowser" />
+        <span>StealthBrowser</span>
+        <span class="brand-ver" id="version-badge">v1.1.0</span>
+      </a>
+      <nav class="top-nav" id="top-nav">
+        <a href="#sec-safe-browsing" class="active">安全浏览</a>
+        <a href="#sec-deepseek">DeepSeek AI</a>
+        <a href="#sec-isolation">隔离与防检测</a>
+        <a href="#sec-themes">外观与主题</a>
+      </nav>
+    </div>
+    <button type="button" class="pill-btn sm pill-primary" data-cmd-action="new-tab" data-cmd-data="stealth://home">开始浏览</button>
+  </header>
+
+  <main>
+    <!-- Page 1: Three-Tier Safe Browsing -->
+    <section class="feature-page" id="sec-safe-browsing">
+      <div class="feature-inner">
+        <div class="feature-copy">
+          <h2>三档安全浏览保护</h2>
+          <p class="feature-desc">
+            只需点击几下，即可按场景切换「增强型保护」、「标准保护」与「不保护」。增强模式自动拦截第三方追踪器、清洗追踪参数、阻断 WebRTC 泄漏并启用全套行为防检测。
+          </p>
+          <ol class="feature-steps">
+            <li>打开 <strong>stealth://settings</strong>，滚动至「隐私和安全」。</li>
+            <li>选择「增强型保护」获取最高级别的本地无痕防护。</li>
+            <li>所有拦截与反指纹均在本地执行，不会上传任何浏览数据。</li>
+          </ol>
+          <p class="feature-tip">
+            提示：如需针对个别网站微调，可在下方展开「自定义安全浏览细项」单独开关。
+          </p>
+          <div class="feature-actions">
+            <button type="button" class="pill-btn pill-primary" data-cmd-action="open-settings">
+              <span>前往安全设置</span>
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11L11 5M6 5h5v5"/></svg>
+            </button>
+            <button type="button" class="pill-btn pill-outline" data-scroll-next="#sec-deepseek">下一项</button>
+          </div>
+        </div>
+
+        <div class="media-stage">
+          <div class="media-frame" data-lightbox-src="./assets/whats-new/safe-browsing.png">
+            <img src="./assets/whats-new/safe-browsing.png" alt="StealthBrowser 三档安全浏览设置界面" />
+          </div>
+          <button type="button" class="expand-btn expand-blue" data-lightbox-src="./assets/whats-new/safe-browsing.png" title="查看大图">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 2: DeepSeek AI Side Panel -->
+    <section class="feature-page" id="sec-deepseek">
+      <div class="feature-inner">
+        <div class="feature-copy">
+          <h2>针对当前网页向 DeepSeek 提问</h2>
+          <p class="feature-desc">
+            随时在浏览器右侧呼出 DeepSeek V3 / R1 侧边栏，一键读取当前网页内容进行总结与解答，并在发送前自动识别并遮蔽邮箱、手机号、身份证与 API 密钥。
+          </p>
+          <ol class="feature-steps">
+            <li>点击右上角「问问 DeepSeek」或按下快捷键 <strong>⇧⌘A</strong>。</li>
+            <li>勾选底部「隐私脱敏」与当前标签页上下文。</li>
+            <li>直接输入问题，无痕对话仅存内存、关闭即清空。</li>
+          </ol>
+          <p class="feature-tip">
+            如需更换接口地址或默认模型，请前往 <strong>设置 &gt; DeepSeek AI</strong> 进行配置。
+          </p>
+          <div class="feature-actions">
+            <button type="button" class="pill-btn pill-primary" data-cmd-action="open-side-panel" data-cmd-data="ai">
+              <span>打开 DeepSeek AI</span>
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11L11 5M6 5h5v5"/></svg>
+            </button>
+            <button type="button" class="pill-btn pill-outline" data-scroll-next="#sec-isolation">下一项</button>
+          </div>
+        </div>
+
+        <div class="media-stage">
+          <div class="media-frame" data-lightbox-src="./assets/whats-new/deepseek-ai.png">
+            <img src="./assets/whats-new/deepseek-ai.png" alt="StealthBrowser DeepSeek AI 侧边栏与隐私脱敏" />
+          </div>
+          <button type="button" class="expand-btn expand-yellow" data-lightbox-src="./assets/whats-new/deepseek-ai.png" title="查看大图">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 3: Isolated Container Tabs & Stealth Diagnostics -->
+    <section class="feature-page" id="sec-isolation">
+      <div class="feature-inner">
+        <div class="feature-copy">
+          <h2>独立隔离容器与行为防检测</h2>
+          <p class="feature-desc">
+            为敏感网站或多账号会话创建带有紫色「隔」标识的独立容器标签页，拥有完全独立的内存 Cookie 与存储沙盒，并配合实时防护盾与行为检测诊断页随时验证隐身状态。
+          </p>
+          <ol class="feature-steps">
+            <li>按下 <strong>⇧⌘N</strong> 或在隐私防护侧边栏点击「新建隔离页」。</li>
+            <li>打开 <strong>stealth://test</strong> 实时检查切屏、失焦与帧率状态。</li>
+            <li>关闭隔离标签页后，其专属 Cookie 与缓存将立即彻底销毁。</li>
+          </ol>
+          <p class="feature-tip">
+            提示：在隐私防护面板中还可以开启「防截屏 / 防录屏保护」与「剪贴板 30 秒自动清空」。
+          </p>
+          <div class="feature-actions">
+            <button type="button" class="pill-btn pill-primary" data-cmd-action="new-isolated-tab">
+              <span>新建隔离标签页</span>
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11L11 5M6 5h5v5"/></svg>
+            </button>
+            <button type="button" class="pill-btn pill-outline" data-scroll-next="#sec-themes">下一项</button>
+          </div>
+        </div>
+
+        <div class="media-stage">
+          <div class="media-frame" data-lightbox-src="./assets/whats-new/privacy-shield.png">
+            <img src="./assets/whats-new/privacy-shield.png" alt="StealthBrowser 独立隔离标签页与实时隐私防护盾" />
+          </div>
+          <button type="button" class="expand-btn expand-green" data-lightbox-src="./assets/whats-new/privacy-shield.png" title="查看大图">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 4: Themes & Appearance Customization -->
+    <section class="feature-page" id="sec-themes">
+      <div class="feature-inner">
+        <div class="feature-copy">
+          <h2>个性化外观与深色模式</h2>
+          <p class="feature-desc">
+            内建 6 套 Chrome 风格配色（默认蓝、经典灰、深色模式、青翠绿、柔粉红、薰衣草紫），切换后标题栏、新标签页、设置页与侧边栏将即时同步呈现。
+          </p>
+          <ol class="feature-steps">
+            <li>点击新标签页右下角的「自定义外观」按钮。</li>
+            <li>在右侧面板中点选心仪的主题色或开启深色模式。</li>
+            <li>同时可在此快速切换书签栏显示与默认搜索引擎。</li>
+          </ol>
+          <p class="feature-tip">
+            提示：你可以随时在菜单栏「StealthBrowser &gt; 新功能介绍」或「设置 &gt; 关于」中再次打开本页。
+          </p>
+          <div class="feature-actions">
+            <button type="button" class="pill-btn pill-primary" data-cmd-action="open-side-panel" data-cmd-data="appearance">
+              <span>自定义外观</span>
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11L11 5M6 5h5v5"/></svg>
+            </button>
+            <button type="button" class="pill-btn pill-outline" data-cmd-action="new-tab" data-cmd-data="stealth://home">开始浏览</button>
+          </div>
+        </div>
+
+        <div class="media-stage">
+          <div class="media-frame" data-lightbox-src="./assets/whats-new/themes-dark.png">
+            <img src="./assets/whats-new/themes-dark.png" alt="StealthBrowser 深色模式与自定义外观侧边栏" />
+          </div>
+          <button type="button" class="expand-btn expand-red" data-lightbox-src="./assets/whats-new/themes-dark.png" title="查看大图">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong style="color:var(--text);font-weight:500;">StealthBrowser</strong>
+        <span id="footer-version">v1.1.0</span>
+        <span>·</span>
+        <span>纯内存无痕隐私浏览器</span>
+      </div>
+      <div class="footer-links">
+        <button type="button" data-cmd-action="open-settings">全部设置</button>
+        <button type="button" data-cmd-action="new-tab" data-cmd-data="stealth://test">行为检测诊断</button>
+        <button type="button" data-cmd-action="new-tab" data-cmd-data="stealth://home">打开新标签页</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Fullscreen Lightbox -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button type="button" class="lightbox-close" id="lightbox-close" title="关闭 (Esc)">
+      <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M5 5l10 10M15 5L5 15" />
+      </svg>
+    </button>
+    <img id="lightbox-img" src="" alt="" />
+  </div>
+
+  <script>
+    function sendCmd(action, data) {
+      const payload = encodeURIComponent(JSON.stringify({ action, data, _t: Date.now() }));
+      window.location.hash = 'cmd=' + payload;
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme || 'grey';
+    }
+    window.__applyChromeTheme = applyTheme;
+
+    // Initial params from URL
+    const params = new URLSearchParams(window.location.search);
+    applyTheme(params.get('theme') || 'grey');
+    const ver = params.get('version');
+    if (ver) {
+      document.getElementById('version-badge').textContent = 'v' + ver;
+      document.getElementById('footer-version').textContent = 'v' + ver;
+    }
+
+    // Command buttons
+    document.querySelectorAll('[data-cmd-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sendCmd(btn.dataset.cmdAction, btn.dataset.cmdData || undefined);
+      });
+    });
+
+    // Smooth scroll "Next" buttons
+    document.querySelectorAll('[data-scroll-next]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = document.querySelector(btn.dataset.scrollNext);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // Top nav active link sync on scroll
+    const navLinks = Array.from(document.querySelectorAll('#top-nav a'));
+    const pages = Array.from(document.querySelectorAll('.feature-page'));
+    let rafId = null;
+
+    function syncTopNav() {
+      rafId = null;
+      const threshold = 160;
+      let activeId = pages[0]?.id;
+      for (const sec of pages) {
+        if (sec.getBoundingClientRect().top <= threshold) {
+          activeId = sec.id;
+        }
+      }
+      navLinks.forEach((a) => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + activeId);
+      });
+    }
+
+    window.addEventListener('scroll', () => {
+      if (rafId === null) rafId = requestAnimationFrame(syncTopNav);
+    }, { passive: true });
+
+    // Lightbox viewer for real full-res screenshots
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+
+    function openLightbox(src) {
+      if (!src) return;
+      lightboxImg.src = src;
+      lightbox.classList.add('open');
+      lightbox.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('open');
+      lightbox.setAttribute('aria-hidden', 'true');
+      lightboxImg.src = '';
+    }
+
+    document.querySelectorAll('[data-lightbox-src]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openLightbox(el.dataset.lightboxSrc);
+      });
+    });
+
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+    document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && lightbox.classList.contains('open')) closeLightbox();
+    });
+  </script>
+</body>
+</html>

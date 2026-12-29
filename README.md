@@ -2,68 +2,67 @@
 
 <img src="assets/icon.png" width="120" alt="StealthBrowser 图标"/>
 
-# 隐私浏览器（StealthBrowser）
+# StealthBrowser v2.0（Chromium 162 原生内核版）
 
-一个极简的 macOS 隐私防检测桌面浏览器：网页无法检测切标签页、最小化、切应用失焦、分屏缩放、退出全屏，以及右键、剪贴板和快捷键操作。
+基于开源 **Chromium 162.0.8243.0** 从源码原生编译的 macOS 隐私防检测浏览器：  
+**熟悉的 Chrome 速度与扩展生态，Blink C++ 内核级的隐私防检测保护，以及内置 DeepSeek AI 原生侧边栏。**
 
-[⬇️ 下载正式版](https://github.com/zhengchangr/stealth-browser/releases)
+[⬇️ 下载最新正式版（v2.0.0 · Apple Silicon DMG）](https://github.com/zhengchangr/stealth-browser/releases/latest) · [📖 内核与编译文档](readme/README.md)
 
 </div>
 
-## 功能
+---
 
-- **切标签页 / 最小化无感知**：网页始终读取到页面可见，且后台与最小化时定时器、帧率不降频
-- **切应用 / 窗口失焦无感知**：切到其他软件、点桌面或鼠标移出窗口，网页始终认为处于聚焦状态
-- **退出全屏无感知**：内置虚拟全屏状态，退出全屏不会触发网页的全屏退出检测；支持强制始终报告为全屏
-- **分屏 / 窗口缩放无感知**：固定伪装窗口尺寸与屏幕坐标（支持预设与自定义分辨率），拖动窗口或分屏不触发 `resize`
-- **右键 / 剪贴板 / 快捷键无感知**：网页拦截不到右键、`⌘C/⌘V/⌘X/⌘A` 及常见组合键，同时保留系统原生右键菜单与复制粘贴
-- **实时控制面板**：点击右上角「隐私防护」可单项开关、修改伪装分辨率，无需刷新立即生效
-- **内置诊断页与极简首页**：默认启动极简搜索页，随时可进入 `stealth://test` 实时验证各项防护是否生效
-- **默认无痕模式**：纯内存会话，关闭浏览器自动清空 Cookie、缓存与本地存储
+## 核心特性
 
-## 系统要求
+- **Blink C++ 内核级防检测**：将核心防检测能力直接编译进 Chromium 162 的 C++ 内核层（而非 JS 注入），100% 原生 V8/Blink `[native code]` 函数签名，跨 `iframe` 完全一致：
+  - **切标签页 / 最小化无感知**：`document.visibilityState` 始终返回 `visible`，后台不降频
+  - **切应用 / 窗口失焦无感知**：`document.hasFocus()` 始终返回 `true`，不派发 `blur` 事件
+  - **分屏 / 窗口缩放无感知**：`LocalDOMWindow` & `Screen` 返回伪装分辨率，C++ 层拦截 `resize`
+  - **内置隐私开关**：在「设置 → 隐私和安全 → 安全 → StealthBrowser 内核防检测保护」中逐项控制，无需安装扩展，自动豁免 `chrome://` 与开发者工具页面
+- **完整 Chrome 生态与媒体解码**：与最新版 Chrome 同步网页引擎，开启 `proprietary_codecs`（原生支持 H.264 / AAC 视频解码），支持直接从 Chrome 网上应用店安装扩展。
+- **DeepSeek AI 原生侧边栏（`⌘⇧A`）**：集成 Chrome 原生右侧 Side Panel，静默读取当前网页上下文并支持框选识别；展开侧边栏时因内核拦截 `resize`，左侧网页完全无感知。
+- **远程配置与节日彩蛋（[remote-config.json](remote-config.json)）**：
+  - 支持 Chrome 原生全局顶部提示栏（`GlobalConfirmInfoBar`）远程公告与定时上下线
+  - 支持新标签页搜索框样式远程换肤、Doodle 替换及内置 7 套轻量节日特效（`spring` 春节灯笼金箔、`fireworks` 礼花、`lantern` 元宵孔明灯、`midautumn` 中秋明月桂花、`petal` 落英花瓣、`snow`、`confetti`）
+- **原生自动检查更新**：在「设置 → 关于 StealthBrowser」（`chrome://settings/help`）自动检查 GitHub Releases 最新版本。
 
-- macOS 12 或更高（Apple Silicon）
-- Node.js 18+（仅源码构建时需要）
+---
 
-## 构建
+## 安装与升级
 
-```bash
-npm install
-npm run build:mac
-```
-
-产物为 `dist/StealthBrowser.app`，拖入“应用程序”文件夹即可使用。本地开发调试可直接运行 `npm start`。
-
-## 使用
-
-1. 从 [Releases](https://github.com/zhengchangr/stealth-browser/releases) 下载 `StealthBrowser-macOS-arm64.zip`，解压得到 `StealthBrowser.app`
-2. 首次打开若 macOS 提示“无法验证开发者”，在「系统设置 → 隐私与安全性」中点击“仍要打开”，或在终端执行：
+### 全新安装
+1. 前往 [Releases](https://github.com/zhengchangr/stealth-browser/releases/latest) 下载 `StealthBrowser-2.0.0-arm64.dmg`
+2. 双击打开镜像，将 `StealthBrowser.app` 拖入「应用程序」文件夹
+3. 首次打开若 macOS 提示“无法验证开发者”，在终端执行一次：
    ```bash
    xattr -cr /Applications/StealthBrowser.app
    ```
-3. 打开后默认进入极简搜索首页，地址栏可直接输入网址或关键词搜索
-4. 点击右上角「隐私防护」展开控制面板，可按需开关各项防检测策略、切换伪装分辨率，或点击「立即清除痕迹」
-5. 点击工具栏「检测页」或访问 `stealth://test`，可直接实测切屏、缩放、右键、复制粘贴、全屏退出是否被网页捕获
 
-## 注意事项
+### 从旧版 v1.x（Electron 版）升级
+- v2.0 已从 Electron 全面重构为 **Chromium 162 原生编译版**，旧版 v1.x 无法通过软件内直接更新，请直接下载 `StealthBrowser-2.0.0-arm64.dmg` 拖入「应用程序」覆盖安装。
+- 升级到 v2.0 之后，后续新版本均可直接在「设置 → 关于 StealthBrowser」内检查更新。
 
-- 浏览器默认采用纯内存无痕会话，退出软件后登录状态、Cookie 和历史记录都会自动清空
-- 开启「快捷键防检测」后，`⌘/Ctrl/Alt` 组合键、`Esc` 和 `F1–F12` 不会传递给网页；浏览器自身快捷键（`⌘T` 新标签、`⌘W` 关闭、`⌘R` 刷新、`⌘L` 地址栏、`⌘C/V/X/A` 复制粘贴全选）仍正常可用
-- 如需对比防护开启与关闭的效果，可在控制面板点击「全部暂停（对照测试）」
+---
 
-## 原理
+## v2.0（Chromium 162）vs v1.x（Electron）
 
-- **提前注入主世界**：通过 Chromium DevTools Protocol 的 `Page.addScriptToEvaluateOnNewDocument` 在页面任意脚本执行之前注入防护脚本，覆盖主页面与所有 `iframe`
-- **焦点与可见性伪装**：重写 `Document.prototype` 的 `visibilityState`、`hidden`、`hasFocus()` 及事件监听包装，并配合 Chromium 启动参数关闭后台降频与窗口遮挡检测（`CalculateNativeWinOcclusion`）
-- **尺寸与全屏伪装**：重写 `window`、`screen`、`visualViewport`、`matchMedia` 与 `ResizeObserver`（仅过滤根元素），并维护独立的虚拟全屏状态
-- **原生输入与右键**：在 Electron 主进程通过 `before-input-event` 和原生 `context-menu` 静默接管剪贴板快捷键与右键菜单，避免事件泄漏给页面脚本
-- **防反篡改检查**：通过 `WeakMap` 伪装 `Function.prototype.toString`，使重写后的 API 仍返回 `[native code]`，并隐藏 `navigator.webdriver` 与 `Electron` UA 标识
+| 能力维度 | v1.x（Electron + JS 注入） | v2.0（Chromium 162 C++ 原生版） |
+| --- | --- | --- |
+| 切屏 / 最小化 / 失焦 | JS 重写原型与事件包装 | Blink C++ 原生返回 `visible` / `hasFocus()=true` 且不派发事件 |
+| 分屏 / 窗口缩放 | JS 重写 `innerWidth` / `screen` | `LocalDOMWindow` & `Screen` C++ 直接返回伪装分辨率，拦截 `resize` |
+| 原型链 / `toString()` 反检测 | 依赖 `WeakMap` 伪装 | 100% 原生 V8/Blink C++ 函数签名，跨 `iframe` 完全一致 |
+| 视频解码与扩展生态 | 受限于 Electron | 开启 `proprietary_codecs`（H.264/AAC），完整兼容 Chrome 商店扩展 |
+| AI 助手与更新机制 | 自定义侧边栏 / 手动下载 | 原生 Side Panel（`⌘⇧A`）+ `chrome://settings/help` 联网检查更新 |
 
-## 技术栈
+---
 
-Electron（Chromium `WebContentsView`）+ CDP + 原生 HTML / CSS / JavaScript，无前端框架依赖。
+## 更多文档
+
+- [Chromium 内核版文档中心](readme/README.md)
+- [内核防检测补丁与 `--stealth-*` 启动参数](readme/kernel-patches.md)
+- [macOS Apple Silicon 源码编译与打包指南](readme/build-guide.md)
 
 ## 开源许可
 
-本项目使用 [MIT License](LICENSE)。
+本项目基于 [MIT License](LICENSE) 开源。

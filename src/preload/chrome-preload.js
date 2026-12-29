@@ -5,6 +5,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('stealthBrowser', {
   getState: () => ipcRenderer.invoke('browser:get-state'),
   newTab: (url) => ipcRenderer.invoke('browser:new-tab', url),
+  newIsolatedTab: (url) => ipcRenderer.invoke('browser:new-isolated-tab', url),
+  burnSession: () => ipcRenderer.invoke('browser:burn-session'),
+  rotateFingerprint: () => ipcRenderer.invoke('browser:rotate-fingerprint'),
   activateTab: (id) => ipcRenderer.invoke('browser:activate-tab', id),
   closeTab: (id) => ipcRenderer.invoke('browser:close-tab', id),
   duplicateTab: (id) => ipcRenderer.invoke('browser:duplicate-tab', id),

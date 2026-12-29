@@ -1,8 +1,14 @@
 'use strict';
 
 const crypto = require('crypto');
-const { Menu } = require('electron');
+const { Menu, webFrameMain } = require('electron');
 const { buildStealthScript } = require('./stealth-script');
+
+const FORCE_SELECT_CSS = '* { -webkit-user-select: text !important; user-select: text !important; }';
+
+function isInternalChromeUrl(url) {
+  return Boolean(url && url.startsWith('file://') && /\/renderer\/(home|settings|whats-new)\.html(?:[?#]|$)/i.test(url));
+}
 
 class StealthInjector {
   constructor(webContents, getConfig, onBrowserAction) {
@@ -11,10 +17,60 @@ class StealthInjector {
     this.onBrowserAction = onBrowserAction || (() => {});
     this.updateKey = '__st_' + crypto.randomBytes(8).toString('hex');
     this.scriptIdentifier = null;
+    this.selectCssKey = null;
     this.attached = false;
 
+    this._setupFrameInjection();
     this._setupInputInterception();
     this._setupNativeContextMenu();
+  }
+
+  _setupFrameInjection() {
+    this.wc.on('did-start-navigation', (_e, _url, isInPlace, isMainFrame) => {
+      if (isMainFrame && !isInPlace) {
+        this.selectCssKey = null;
+      }
+    });
+
+    this.wc.on('dom-ready', () => {
+      this._syncSelectionCss();
+    });
+
+    // Cover cross-origin iframes (OOPIFs) and tabs where DevTools detached CDP
+    this.wc.on('did-frame-finish-load', (_e, isMainFrame, frameProcessId, frameRoutingId) => {
+      if (isMainFrame && this.attached) return;
+      const frame = webFrameMain.fromId(frameProcessId, frameRoutingId);
+      if (!frame || frame.isDestroyed() || isInternalChromeUrl(frame.url)) return;
+      frame.executeJavaScript(buildStealthScript(this.getConfig(), this.updateKey), true).catch(() => {});
+    });
+
+    this.wc.on('devtools-closed', () => {
+      if (!this.attached && !this.wc.isDestroyed()) {
+        this.attach();
+      }
+    });
+  }
+
+  async _syncSelectionCss() {
+    if (this.wc.isDestroyed()) return;
+    const cfg = this.getConfig();
+    const url = this.wc.getURL();
+    const shouldEnable = Boolean(cfg.clipboard && url && url !== 'about:blank' && !isInternalChromeUrl(url));
+
+    if (shouldEnable) {
+      if (!this.selectCssKey) {
+        try {
+          this.selectCssKey = await this.wc.insertCSS(FORCE_SELECT_CSS, { cssOrigin: 'user' });
+        } catch (_) {}
+      }
+    } else if (this.selectCssKey) {
+      const key = this.selectCssKey;
+      this.selectCssKey = null;
+      // shortcut: Electron removeInsertedCSS does not unload cssOrigin:'user' until reload; acceptable since toggle-off is rare
+      try {
+        await this.wc.removeInsertedCSS(key);
+      } catch (_) {}
+    }
   }
 
   async attach() {
@@ -63,6 +119,9 @@ class StealthInjector {
   async syncConfig() {
     if (this.wc.isDestroyed()) return;
     const cfg = this.getConfig();
+    const updateExpr = `if (typeof window[${JSON.stringify(this.updateKey)}] === 'function') { window[${JSON.stringify(this.updateKey)}](${JSON.stringify(cfg)}); }`;
+
+    await this._syncSelectionCss();
 
     // Update future navigations & iframes
     if (this.attached) {
@@ -70,19 +129,28 @@ class StealthInjector {
       // Live-update current document immediately
       try {
         await this.wc.debugger.sendCommand('Runtime.evaluate', {
-          expression: `if (typeof window[${JSON.stringify(this.updateKey)}] === 'function') { window[${JSON.stringify(this.updateKey)}](${JSON.stringify(cfg)}); }`,
+          expression: updateExpr,
           silent: true
         });
       } catch (_) {}
     } else {
       // Fallback via executeJavaScript if debugger is detached
       try {
-        await this.wc.executeJavaScript(
-          `if (typeof window[${JSON.stringify(this.updateKey)}] === 'function') { window[${JSON.stringify(this.updateKey)}](${JSON.stringify(cfg)}); }`,
-          true
-        );
+        await this.wc.executeJavaScript(updateExpr, true);
       } catch (_) {}
     }
+
+    // Live-update subframes (including cross-origin OOPIFs)
+    try {
+      const frames = this.wc.mainFrame && this.wc.mainFrame.framesInSubtree;
+      if (Array.isArray(frames)) {
+        await Promise.allSettled(
+          frames
+            .filter((f) => f && f !== this.wc.mainFrame && !f.isDestroyed())
+            .map((f) => f.executeJavaScript(updateExpr, true))
+        );
+      }
+    } catch (_) {}
   }
 
   _setupInputInterception() {
@@ -90,24 +158,49 @@ class StealthInjector {
       const cfg = this.getConfig();
       const isMac = process.platform === 'darwin';
       const primaryMod = isMac ? input.meta : input.control;
-      const key = (input.key || '').toLowerCase();
+      const rawKey = (input.key || '').toLowerCase();
+      const code = input.code || '';
+      const key =
+        /^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() :
+        /^Digit[0-9]$/.test(code) ? code.slice(5) :
+        rawKey;
 
-      // 1. Native clipboard shortcuts handled silently at engine level
+      // 1. Native clipboard & editing shortcuts handled silently at engine level
       if (cfg.clipboard && primaryMod && !input.alt) {
-        if (key === 'c' || key === 'x' || key === 'v' || key === 'a') {
+        if (!input.shift && (key === 'c' || key === 'x' || key === 'v' || key === 'a' || key === 'z')) {
           event.preventDefault();
           if (input.type === 'keyDown') {
-            if (key === 'c') this.wc.copy();
-            else if (key === 'x') this.wc.cut();
-            else if (key === 'v') this.wc.paste();
+            if (key === 'c') {
+              this.wc.copy();
+              this.onBrowserAction('clipboard-copied');
+            } else if (key === 'x') {
+              this.wc.cut();
+              this.onBrowserAction('clipboard-copied');
+            } else if (key === 'v') this.wc.paste();
             else if (key === 'a') this.wc.selectAll();
+            else if (key === 'z') this.wc.undo();
           }
+          return;
+        }
+        if (input.shift && key === 'z') {
+          event.preventDefault();
+          if (input.type === 'keyDown') this.wc.redo();
           return;
         }
       }
 
       // 1b. Browser shell shortcuts (handled natively, invisible to webpage)
       if (primaryMod && input.type === 'keyDown') {
+        if (input.shift && !input.alt && key === 'n') {
+          event.preventDefault();
+          this.onBrowserAction('new-isolated-tab');
+          return;
+        }
+        if (input.shift && !input.alt && key === 'backspace') {
+          event.preventDefault();
+          this.onBrowserAction('burn-session');
+          return;
+        }
         if (input.shift && !input.alt && key === 't') {
           event.preventDefault();
           this.onBrowserAction('reopen-tab');
@@ -261,14 +354,31 @@ class StealthInjector {
       if (params.selectionText) {
         template.push({
           label: '复制',
-          click: () => this.wc.copy()
+          click: () => {
+            this.wc.copy();
+            this.onBrowserAction('clipboard-copied');
+          }
         });
       }
 
       if (params.isEditable) {
+        template.push({
+          label: '剪切',
+          click: () => {
+            this.wc.cut();
+            this.onBrowserAction('clipboard-copied');
+          }
+        });
+        if (!params.selectionText) {
+          template.push({
+            label: '复制',
+            click: () => {
+              this.wc.copy();
+              this.onBrowserAction('clipboard-copied');
+            }
+          });
+        }
         template.push(
-          { label: '剪切', click: () => this.wc.cut() },
-          { label: '复制', click: () => this.wc.copy() },
           { label: '粘贴', click: () => this.wc.paste() },
           { label: '全选', click: () => this.wc.selectAll() }
         );

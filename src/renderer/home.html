@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="blue">
+<html lang="zh-CN" data-theme="grey">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,13 +14,20 @@
       --ntp-search-bg: #ffffff;
       --ntp-search-shadow: 0 1px 6px 0 rgba(32, 33, 36, 0.28);
       --ntp-search-hover-shadow: 0 2px 8px 1px rgba(32, 33, 36, 0.3);
+      --ntp-pill-bg: #e8eaed;
+      --ntp-pill-text: #1f1f1f;
+      --ntp-pill-hover: #dadce0;
+      --ntp-modal-bg: #ffffff;
+      --ntp-border: #dadce0;
+      --ntp-accent: #3c4043;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+
+    html[data-theme="blue"] {
       --ntp-pill-bg: #d3e3fd;
       --ntp-pill-text: #041e49;
       --ntp-pill-hover: #c2d7fa;
-      --ntp-modal-bg: #ffffff;
-      --ntp-border: #dadce0;
       --ntp-accent: #0b57d0;
-      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
     }
 
     html[data-theme="grey"] {
@@ -29,21 +36,21 @@
       --ntp-pill-hover: #dadce0;
     }
     html[data-theme="green"] {
-      --ntp-bg: #f7fbf8;
+      --ntp-bg: #ffffff;
       --ntp-tile-bg: #e6f4ea;
       --ntp-pill-bg: #d3ebd8;
       --ntp-pill-text: #072711;
       --ntp-pill-hover: #c2e3ca;
     }
     html[data-theme="rose"] {
-      --ntp-bg: #fff9f9;
+      --ntp-bg: #ffffff;
       --ntp-tile-bg: #fce8e6;
       --ntp-pill-bg: #f8d8d8;
       --ntp-pill-text: #410e0b;
       --ntp-pill-hover: #f2c4c4;
     }
     html[data-theme="lavender"] {
-      --ntp-bg: #faf8ff;
+      --ntp-bg: #ffffff;
       --ntp-tile-bg: #ede7fa;
       --ntp-pill-bg: #e4dcfa;
       --ntp-pill-text: #21005d;
@@ -134,6 +141,12 @@
       align-items: center;
       padding-top: min(17vh, 148px);
       padding-bottom: 72px;
+      animation: ntp-fade-in 0.22s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    @keyframes ntp-fade-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* Brand Logo Lockup */
@@ -168,7 +181,7 @@
       align-items: center;
       padding: 0 14px 0 18px;
       gap: 12px;
-      transition: box-shadow 0.14s;
+      transition: box-shadow 0.18s cubic-bezier(0.2, 0, 0, 1), transform 0.18s cubic-bezier(0.2, 0, 0, 1);
     }
 
     .search-box:hover,
@@ -258,11 +271,15 @@
       border: none;
       background: transparent;
       font-family: inherit;
-      transition: background 0.12s;
+      transition: background 0.14s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
     }
 
     .tile:hover {
       background: var(--ntp-tile-hover);
+    }
+
+    .tile:active {
+      transform: scale(0.96);
     }
 
     .tile-icon {
@@ -274,6 +291,11 @@
       align-items: center;
       justify-content: center;
       color: var(--ntp-text);
+      transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1), background 0.16s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .tile:hover .tile-icon {
+      transform: translateY(-1px);
     }
 
     .tile-icon img {
@@ -304,12 +326,15 @@
       background: transparent;
       color: var(--ntp-text-muted);
       font-size: 14px;
-      display: none;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s cubic-bezier(0.2, 0, 0, 1), background 0.12s, color 0.12s;
     }
-    .tile:hover .tile-remove { display: inline-flex; }
+    .tile:hover .tile-remove { opacity: 1; pointer-events: auto; }
     .tile-remove:hover { background: var(--ntp-tile-hover); color: var(--ntp-text); }
 
     /* Bottom-Right Customize Chrome Pill */
@@ -331,11 +356,16 @@
       gap: 7px;
       cursor: pointer;
       box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16), 0 1px 2px rgba(0, 0, 0, 0.18);
-      transition: background 0.12s;
+      transition: background 0.15s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.15s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
     }
 
     .customize-btn:hover {
       background: var(--ntp-pill-hover);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .customize-btn:active {
+      transform: scale(0.96);
     }
 
     /* Add Shortcut Modal (Exact Chrome Dialog) */
@@ -343,12 +373,21 @@
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.38);
-      display: none;
+      display: flex;
       align-items: center;
       justify-content: center;
       z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.16s cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0.16s;
     }
-    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      transition: opacity 0.16s cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s;
+    }
 
     .modal-card {
       width: 440px;
@@ -360,6 +399,11 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      transform: scale(0.94) translateY(8px);
+      transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: scale(1) translateY(0);
     }
 
     .modal-title { font-size: 15px; font-weight: 500; }
@@ -408,6 +452,13 @@
       background: var(--ntp-accent);
       border-color: var(--ntp-accent);
       color: #fff;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
@@ -498,16 +549,36 @@
 
     const params = new URLSearchParams(window.location.search);
     const engineSelect = document.getElementById('engine-select');
-    const savedEngine = localStorage.getItem('ntp_search_engine') || params.get('engine') || 'bing';
+    const savedEngine = params.get('engine') || localStorage.getItem('ntp_search_engine') || 'google';
     if (ENGINES[savedEngine]) engineSelect.value = savedEngine;
     engineSelect.addEventListener('change', () => {
       try { localStorage.setItem('ntp_search_engine', engineSelect.value); } catch (_) {}
+      window.location.hash = 'chrome-engine=' + encodeURIComponent(engineSelect.value);
+      setTimeout(() => {
+        if (window.location.hash.startsWith('#chrome-engine=')) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      }, 100);
     });
 
     window.__applyChromeTheme = function (theme) {
-      document.documentElement.dataset.theme = theme || 'blue';
+      const val = theme || 'grey';
+      const root = document.documentElement;
+      if (/^#[0-9a-f]{6}$/i.test(val)) {
+        const r = parseInt(val.slice(1, 3), 16);
+        const g = parseInt(val.slice(3, 5), 16);
+        const b = parseInt(val.slice(5, 7), 16);
+        const isDark = 0.299 * r + 0.587 * g + 0.114 * b < 140;
+        root.dataset.theme = isDark ? 'dark' : 'grey';
+        root.style.setProperty('--ntp-pill-bg', val);
+        root.style.setProperty('--ntp-pill-text', isDark ? '#f1f3f4' : '#1f1f1f');
+      } else {
+        root.style.removeProperty('--ntp-pill-bg');
+        root.style.removeProperty('--ntp-pill-text');
+        root.dataset.theme = val;
+      }
     };
-    window.__applyChromeTheme(params.get('theme') || 'blue');
+    window.__applyChromeTheme(params.get('theme') || 'grey');
 
     function loadShortcuts() {
       try {

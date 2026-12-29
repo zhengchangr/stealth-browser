@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN" class="intro-lock">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#202124" media="(prefers-color-scheme: dark)">
+  <title>StealthBrowser 新版本说明</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="intro-playing">
+  <header class="top-bar" id="top-bar">
+    <a class="brand" href="#top" aria-label="StealthBrowser 页面顶部">
+      <img src="assets/icon.png" alt="">
+      <span class="brand-name">StealthBrowser</span>
+      <span class="brand-tag">新版本</span>
+    </a>
+    <nav class="top-nav" aria-label="页面导航">
+      <a href="#preview" data-nav="preview">新界面</a>
+      <a href="#whats-new" data-nav="whats-new">这次更新</a>
+      <a href="#tips" data-nav="tips">升级小贴士</a>
+    </nav>
+    <span class="version-pill">
+      <span class="version-dot"></span>
+      Chromium 162
+    </span>
+  </header>
+
+  <main>
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-light" aria-hidden="true"></div>
+
+      <div class="logo-stage" aria-hidden="true">
+        <span class="logo-halo"></span>
+        <span class="logo-ring ring-one"></span>
+        <span class="logo-ring ring-two"></span>
+        <svg class="chrome-mark" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path fill="#EA4335" d="M5.225 10.265A6.996 6.996 0 0 1 12 5h9.733a11.976 11.976 0 0 0-19.512.061l3.004 5.204z"/>
+          <path fill="#FBBC04" d="M22.898 7h-6.003a6.979 6.979 0 0 1 1.162 8.498l.008.004-4.872 8.438A11.98 11.98 0 0 0 22.898 7z"/>
+          <path fill="#34A853" d="M13.889 18.735A6.964 6.964 0 0 1 5.944 15.5l-.004.002-4.87-8.435a11.98 11.98 0 0 0 9.812 16.877l3.007-5.21z"/>
+          <circle fill="#4285F4" cx="12" cy="12" r="5"/>
+        </svg>
+        <img class="brand-mark" src="assets/icon.png" alt="">
+      </div>
+
+      <div class="hero-copy">
+        <p class="hero-badge"><span class="badge-dot"></span>更新完成</p>
+        <h1 id="hero-title">
+          StealthBrowser 已经升级到<br>
+          <span class="accent-text">Chromium 162 平台</span>
+        </h1>
+        <p class="hero-lead">现在，它和最新版 Chrome 用上了同一套网页技术。<br class="desktop-break">打开网站会更快、更稳，常用的 Chrome 扩展也能直接安装了。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#preview">
+            <span>看看有什么变化</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M6 13l6 6 6-6"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <a class="scroll-cue" href="#preview" aria-label="向下看看新界面">
+        <span class="scroll-mouse" aria-hidden="true"><span></span></span>
+        <span>向下看看</span>
+      </a>
+    </section>
+
+    <section class="preview-section" id="preview" aria-labelledby="preview-title">
+      <div class="section-heading center">
+        <p class="section-kicker">新的界面</p>
+        <h2 id="preview-title">打开还是那个熟悉的样子</h2>
+        <p>换上了新的平台，常用的功能都还在，而且顺手了不少。</p>
+      </div>
+
+      <div class="intro-video-stage">
+        <video
+          id="intro-video"
+          class="intro-video"
+          src="assets/intro.mp4"
+          poster="assets/intro-poster.png"
+          autoplay
+          muted
+          loop
+          playsinline
+          controls
+          preload="metadata"
+          aria-label="StealthBrowser Chromium 162 产品宣传片"
+        ></video>
+      </div>
+
+      <div class="preview-captions" aria-label="界面包含的功能">
+        <span><span class="caption-dot dot-blue"></span>新标签页</span>
+        <span><span class="caption-dot dot-purple"></span>DeepSeek 侧边栏</span>
+        <span><span class="caption-dot dot-green"></span>隐私保护照旧</span>
+      </div>
+    </section>
+
+    <section class="updates-section" id="whats-new" aria-labelledby="updates-title">
+      <div class="section-heading">
+        <p class="section-kicker">这次更新</p>
+        <h2 id="updates-title">换了个新平台，用起来有什么不一样？</h2>
+        <p>挑了几个你最容易感觉到的变化。</p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card feature-blue">
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2.5 4.8 13.2h6.1L10.8 21.5l8.4-11H13z"/>
+            </svg>
+          </div>
+          <h3>打开网页更快、更稳</h3>
+          <p>和最新版 Chrome 用的是同一套网页技术。看视频、查资料、用网银，页面会打开得更顺，也不容易显示错乱。</p>
+        </article>
+
+        <article class="feature-card feature-yellow">
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5A2.5 2.5 0 0 0 10.5 1 2.5 2.5 0 0 0 8 3.5V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/>
+            </svg>
+          </div>
+          <h3>Chrome 扩展也能装了</h3>
+          <p>Chrome 网上应用店里的扩展，现在可以直接装进 StealthBrowser。就是浏览器里那些顺手的“小插件”，需要什么就自己挑着加。</p>
+        </article>
+
+        <article class="feature-card feature-ai">
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3.2 14 8.9l5.7 2-5.7 2-2 5.7-2-5.7-5.7-2 5.7-2z"/>
+              <path d="M19 16.2 19.8 18.2l2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>
+            </svg>
+          </div>
+          <h3>右边多了个 AI 帮手</h3>
+          <p>长文章看不懂、外文读得慢，可以直接在右边问 DeepSeek。遇到图片里的内容，框一下也能识别出来，接着问它。</p>
+        </article>
+
+        <article class="feature-card feature-green">
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.8 19 5.8v5.7c0 4.7-2.9 8.5-7 10.2-4.1-1.7-7-5.5-7-10.2V5.8z"/>
+              <path d="M8.8 11.9 11.1 14.2l4.2-4.5"/>
+            </svg>
+          </div>
+          <h3>隐私保护还在，而且更稳</h3>
+          <p>切换标签页、最小化窗口、切到别的软件，网页都不会发现。右键菜单、复制粘贴和常用快捷键也照常好用。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="tips-section" id="tips" aria-labelledby="tips-title">
+      <div class="tips-card">
+        <div class="section-heading">
+          <p class="section-kicker">升级小贴士</p>
+          <h2 id="tips-title">更新之后，这几件事可以留意一下</h2>
+        </div>
+
+        <ol class="tip-list">
+          <li class="tip-item">
+            <span class="tip-num tip-blue" aria-hidden="true">1</span>
+            <div>
+              <h3>第一次打开常去的网站，可能要重新登录</h3>
+              <p>换了新的平台，以前保存的登录状态不会自动带过来。重新登录一次就好，之后浏览器会帮你记住。</p>
+            </div>
+          </li>
+          <li class="tip-item">
+            <span class="tip-num tip-yellow" aria-hidden="true">2</span>
+            <div>
+              <h3>隐私保护的开关，搬到了「设置 → 安全」</h3>
+              <p>标签页、窗口焦点和窗口大小的保护都还在，默认全部打开。想关掉哪一项，点一下就能关；想恢复，再点一下就行。</p>
+            </div>
+          </li>
+          <li class="tip-item">
+            <span class="tip-num tip-green" aria-hidden="true">3</span>
+            <div>
+              <h3>之前用过 DeepSeek？确认一下密钥还在不在</h3>
+              <p>打开右侧边栏右上角的设置，看看之前填过的那串密钥还在不在。不在的话，重新填上并保存，就能继续问问题了。</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="finish-section" aria-labelledby="finish-title">
+      <div class="finish-card">
+        <img class="finish-logo" src="assets/icon.png" alt="">
+        <p class="section-kicker">升级完成</p>
+        <h2 id="finish-title">一切就绪，继续自在上网吧。</h2>
+        <p>你的隐私保护还在，新的体验也已经准备好。</p>
+        <div class="finish-actions">
+          <button class="btn btn-primary" id="finish-btn" type="button" disabled>
+            <span>开始使用</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.2 4.2L19 7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <img src="assets/icon.png" alt="">
+      <strong>StealthBrowser</strong>
+      <span>·</span>
+      <span>Chromium 162 版本</span>
+    </div>
+    <p>新版本说明</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

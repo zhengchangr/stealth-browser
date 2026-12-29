@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="blue">
+<html lang="zh-CN" data-theme="grey">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -350,6 +350,244 @@
       transform: translateX(16px);
     }
 
+    /* =========================================================================
+       Chrome Safe Browsing Radio Accordion Card
+       ========================================================================= */
+    .sb-card {
+      background: var(--surface);
+      border-radius: 8px;
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .sb-card-header {
+      padding: 16px 20px 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .sb-option {
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .sb-option:last-child {
+      border-bottom: none;
+    }
+
+    .sb-option-head {
+      display: flex;
+      align-items: flex-start;
+      padding: 14px 12px 14px 20px;
+      gap: 16px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .sb-option-head:hover {
+      background: var(--hover);
+    }
+
+    .sb-radio-wrap {
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .sb-radio {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--text-2);
+      background: transparent;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: border-color 0.14s;
+    }
+
+    .sb-radio::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      transform: scale(0);
+      transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .sb-radio:checked {
+      border-color: var(--accent);
+    }
+
+    .sb-radio:checked::before {
+      transform: scale(1);
+    }
+
+    .sb-head-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sb-title {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .sb-sub {
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.55;
+      margin-top: 2px;
+    }
+
+    .sb-expand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      align-self: center;
+      flex-shrink: 0;
+    }
+
+    .sb-vsep {
+      width: 1px;
+      height: 30px;
+      background: var(--divider);
+    }
+
+    .sb-chevron-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.18s;
+    }
+
+    .sb-chevron-btn:hover {
+      background: var(--hover);
+      color: var(--text);
+    }
+
+    .sb-option.expanded .sb-chevron-btn svg {
+      transform: rotate(180deg);
+    }
+
+    .sb-chevron-btn svg {
+      transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .sb-details {
+      display: none;
+      padding: 4px 24px 20px 54px;
+    }
+
+    .sb-option.expanded .sb-details {
+      display: block;
+    }
+
+    .sb-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+    }
+
+    @media (max-width: 620px) {
+      .sb-cols {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+    }
+
+    .sb-col-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent-text);
+      margin-bottom: 14px;
+    }
+
+    .sb-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sb-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.55;
+    }
+
+    .sb-list li svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--text-2);
+    }
+
+    .sb-footer-link {
+      margin-top: 20px;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    .sb-footer-link a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .sb-footer-link a:hover {
+      opacity: 0.85;
+    }
+
+    .sb-advanced {
+      border-top: 1px solid var(--divider);
+    }
+
+    .sb-advanced > summary {
+      list-style: none;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.12s;
+    }
+
+    .sb-advanced > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .sb-advanced > summary:hover {
+      background: var(--hover);
+    }
+
+    .sb-advanced-chevron {
+      color: var(--text-2);
+      transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .sb-advanced[open] .sb-advanced-chevron {
+      transform: rotate(180deg);
+    }
+
+    .sb-advanced-body {
+      border-top: 1px solid var(--divider);
+    }
+
     /* Profile Banner */
     .profile-avatar-lg {
       width: 44px;
@@ -392,6 +630,38 @@
       height: 100%;
       border-radius: 50%;
       border: 1px solid rgba(0, 0, 0, 0.15);
+      background-clip: padding-box;
+      overflow: hidden;
+    }
+    .palette-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px 2px 4px;
+      border-radius: 999px;
+      border: 1px solid var(--divider);
+      cursor: pointer;
+      font-size: 11.5px;
+      color: var(--text-2);
+    }
+    .palette-inline input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border: none;
+      padding: 0;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .palette-inline input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    .palette-inline input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      border-radius: 50%;
     }
 
     /* Custom Dimension Controls */
@@ -599,92 +869,350 @@
       </section>
 
       <!-- 3. 隐私和安全 -->
-      <section class="section-block" id="sec-privacy" data-keywords="隐私 安全 删除浏览数据 cookie 缓存 防检测 可见性 焦点 全屏 分屏 尺寸 右键 剪贴板 快捷键">
+      <section class="section-block" id="sec-privacy" data-keywords="隐私 安全 安全浏览 增强型保护 标准保护 不保护 删除浏览数据 cookie 缓存 防检测 反指纹 webrtc 跟踪器 截屏 隔离 焚毁">
         <h2 class="section-heading">隐私和安全</h2>
+
+        <!-- Chrome-style Safe Browsing Radio Accordion Card -->
+        <div class="sb-card" id="sb-card">
+          <div class="sb-card-header">安全浏览</div>
+
+          <!-- Option 1: 增强型保护 -->
+          <div class="sb-option expanded" data-level="enhanced">
+            <div class="sb-option-head" data-select-level="enhanced">
+              <div class="sb-radio-wrap">
+                <input type="radio" class="sb-radio" name="protection-level" value="enhanced" id="sb-radio-enhanced" checked />
+              </div>
+              <div class="sb-head-text">
+                <div class="sb-title">增强型保护</div>
+                <div class="sb-sub">实时拦截第三方跟踪器、跨站 Cookie、浏览器指纹识别、WebRTC IP 泄漏与网页行为检测，提供最高级别的本地隐私防护</div>
+              </div>
+              <div class="sb-expand-wrap">
+                <span class="sb-vsep"></span>
+                <button type="button" class="sb-chevron-btn" data-toggle-expand="enhanced" aria-label="展开或收起详情">
+                  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5.5 7.5L10 12l4.5-4.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="sb-details">
+              <div class="sb-cols">
+                <div>
+                  <div class="sb-col-title">开启时</div>
+                  <ul class="sb-list">
+                    <li>
+                      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                        <path d="M5 14v-4M10 14V6M15 14v-7" />
+                      </svg>
+                      <span>比“标准保护”拦截更多追踪行为：屏蔽第三方跟踪器、跨站 Cookie 与 sendBeacon 埋点，并自动清洗 URL 追踪参数。</span>
+                    </li>
+                    <li>
+                      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 3v9M6.5 8.5L10 12l3.5-3.5M4 15.5h12" />
+                      </svg>
+                      <span>开启 Canvas / WebGL / 音频与硬件反指纹混淆，同时阻断 WebRTC 非代理 UDP，防止暴露真实 IP。</span>
+                    </li>
+                    <li>
+                      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 2.5L4 5v4.5c0 3.7 2.5 6.5 6 7.5 3.5-1 6-3.8 6-7.5V5l-6-2.5z" />
+                        <path d="M7.5 10l1.8 1.8 3.2-3.4" />
+                      </svg>
+                      <span>自动强制升级 HTTPS 连接，默认拦截通知、传感器、蓝牙、USB 与剪贴板读取等高危权限。</span>
+                    </li>
+                    <li>
+                      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <circle cx="10" cy="10" r="6.8" />
+                        <ellipse cx="10" cy="10" rx="3.1" ry="6.8" />
+                        <path d="M3.2 10h13.6" />
+                      </svg>
+                      <span>全面开启切标签页、窗口失焦、分屏缩放、退出全屏、右键菜单与快捷键防检测。</span>
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <div class="sb-col-title">注意事项</div>
+                  <ul class="sb-list">
+                    <li>
+                      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8.5 13H6.5a3 3 0 1 1 0-6h2M11.5 7h2a3 3 0 1 1 0 6h-2M7.5 10h5" />
+                      </svg>
+                      <span>所有跟踪器拦截、参数清洗与反指纹混淆均 100% 在您的本地设备执行，不会向任何云端服务器上传您的访问网址或数据。</span>
+                    </li>
+                    <li>
+                      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                        <circle cx="10" cy="10" r="7" />
+                        <circle cx="10" cy="8" r="2.2" />
+                        <path d="M5.8 15.2a5.2 5.2 0 0 1 8.4 0" />
+                      </svg>
+                      <span>少数依赖第三方 Cookie 跨站登录或 WebRTC 直连音视频的网站可能受限，您随时可在侧边栏微调单项开关。</span>
+                    </li>
+                    <li>
+                      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4.2 14.2a7 7 0 1 1 11.6 0" />
+                        <path d="M10 11l3.2-3.2" />
+                        <circle cx="10" cy="11.5" r="1.2" fill="currentColor" />
+                      </svg>
+                      <span>不会显著减慢浏览器或设备的运行速度；屏蔽冗余追踪脚本反而通常会提升页面加载速度。</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div class="sb-footer-link">
+                详细了解 <a id="sb-learn-more-enhanced">StealthBrowser 如何确保您的数据的私密性</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Option 2: 标准保护 -->
+          <div class="sb-option" data-level="standard">
+            <div class="sb-option-head" data-select-level="standard">
+              <div class="sb-radio-wrap">
+                <input type="radio" class="sb-radio" name="protection-level" value="standard" id="sb-radio-standard" />
+              </div>
+              <div class="sb-head-text">
+                <div class="sb-title">标准保护</div>
+                <div class="sb-sub">防范已知第三方跟踪器、自动清洗 URL 追踪参数、强制 HTTPS 升级并保持严格权限管控，在强隐私与日常网站兼容性之间取得平衡。</div>
+              </div>
+              <div class="sb-expand-wrap">
+                <span class="sb-vsep"></span>
+                <button type="button" class="sb-chevron-btn" data-toggle-expand="standard" aria-label="展开或收起详情">
+                  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5.5 7.5L10 12l4.5-4.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="sb-details">
+              <div class="sb-cols">
+                <div>
+                  <div class="sb-col-title">开启时</div>
+                  <ul class="sb-list">
+                    <li>
+                      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 2.5L4 5v4.5c0 3.7 2.5 6.5 6 7.5 3.5-1 6-3.8 6-7.5V5l-6-2.5z" />
+                      </svg>
+                      <span>拦截常见第三方统计与广告追踪脚本，自动清洗网址中的 utm_*、fbclid 等追踪参数并发送 Sec-GPC: 1。</span>
+                    </li>
+                    <li>
+                      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                        <rect x="4" y="9" width="12" height="8" rx="2" />
+                        <path d="M7 9V6.5a3 3 0 0 1 6 0V9" />
+                      </svg>
+                      <span>优先将明文 HTTP 升级为 HTTPS，默认拦截高危权限请求，并保留标签页可见性与窗口焦点防护。</span>
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <div class="sb-col-title">注意事项</div>
+                  <ul class="sb-list">
+                    <li>
+                      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                        <circle cx="10" cy="10" r="7" />
+                        <path d="M10 6.5v4M10 13.5h.01" />
+                      </svg>
+                      <span>允许第三方 Cookie 与标准 WebRTC 连接以确保跨站登录和在线会议正常工作；不启用 Canvas/WebGL 指纹混淆。</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Option 3: 不保护（不建议） -->
+          <div class="sb-option" data-level="off">
+            <div class="sb-option-head" data-select-level="off">
+              <div class="sb-radio-wrap">
+                <input type="radio" class="sb-radio" name="protection-level" value="off" id="sb-radio-off" />
+              </div>
+              <div class="sb-head-text">
+                <div class="sb-title">不保护（不建议）</div>
+                <div class="sb-sub">不会拦截第三方跟踪器、指纹识别、WebRTC IP 泄漏或网页行为检测。纯内存无痕会话模式仍不受影响。</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Collapsed Advanced Granular Controls inside Safe Browsing -->
+          <details class="sb-advanced" id="sb-advanced">
+            <summary>
+              <div class="row-info">
+                <div class="row-title" style="font-weight:500;">自定义安全浏览细项</div>
+                <div class="row-sub">按需微调防截屏、剪贴板自动清空、网络拦截、反指纹及行为防检测单项开关</div>
+              </div>
+              <svg class="sb-advanced-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5.5 7.5L10 12l4.5-4.5" />
+              </svg>
+            </summary>
+            <div class="sb-advanced-body">
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">防截屏 / 防录屏保护</div>
+                  <div class="row-sub">开启后 macOS 截图与会议共享屏幕无法捕获本浏览器窗口</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="contentProtection" />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">剪贴板 30 秒自动清空</div>
+                  <div class="row-sub">在浏览器内复制敏感内容后 30 秒自动清空系统剪贴板</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="clipboardAutoClear" />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">拦截第三方跟踪器与埋点</div>
+                  <div class="row-sub">屏蔽统计脚本、广告像素与跨站 sendBeacon</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="blockTrackers" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">自动清洗 URL 追踪参数</div>
+                  <div class="row-sub">剥离 utm_*、fbclid、gclid、spm、vd_source 等</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="stripTrackingParams" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">阻止第三方 Cookie</div>
+                  <div class="row-sub">拦截跨站 Cookie 发送与写入</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="blockThirdPartyCookies" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">精简 Referer 并发送 GPC</div>
+                  <div class="row-sub">跨站仅发源域名，并发送 Sec-GPC: 1</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="stripReferer" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">强制 HTTPS 升级</div>
+                  <div class="row-sub">优先升级明文 HTTP（不支持时自动回退）</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="httpsOnly" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">WebRTC 防 IP 泄漏</div>
+                  <div class="row-sub">限制非代理 UDP 与直连 ICE，防止暴露真实 IP</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="blockWebRtc" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">严格权限管控</div>
+                  <div class="row-sub">默认拦截通知/传感器/剪贴板读取，敏感权限弹窗确认</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="strictPermissions" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">反指纹识别（Canvas / WebGL / 音频 / 硬件）</div>
+                  <div class="row-sub">基于会话随机种子注入微量噪声，隐藏电池/USB/蓝牙</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="antiFingerprint" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">标签页可见性防护</div>
+                  <div class="row-sub">切标签页或最小化窗口时，网页始终读取为可见状态</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="tabVisibility" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">窗口焦点防护</div>
+                  <div class="row-sub">切换应用或窗口失焦时，网页仍认为处于聚焦状态</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="windowFocus" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">退出全屏无感知</div>
+                  <div class="row-sub">退出全屏时不向网页派发 fullscreenchange 事件</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="fullscreen" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">始终报告为全屏</div>
+                  <div class="row-sub">未进入全屏时，网页也始终读取为全屏状态</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="alwaysFullscreen" />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">窗口尺寸与分屏伪装</div>
+                  <div class="row-sub">分屏或缩放窗口时不触发 resize，固定向页面上报伪装分辨率</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="windowResize" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">伪装分辨率 (宽 × 高)</div>
+                  <div class="row-sub">开启窗口尺寸伪装时向网页上报的尺寸</div>
+                </div>
+                <div class="dim-inline">
+                  <input type="number" class="cr-input" id="set-spoof-w" min="800" max="7680" value="1920" />
+                  <span>×</span>
+                  <input type="number" class="cr-input" id="set-spoof-h" min="600" max="4320" value="1080" />
+                  <button type="button" class="cr-btn" id="btn-save-dim">应用</button>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">右键菜单防护</div>
+                  <div class="row-sub">使用原生系统右键菜单，阻止网页劫持 contextmenu</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="contextMenu" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">剪贴板防护</div>
+                  <div class="row-sub">静默执行复制、剪切、粘贴与全选，网页无法监听</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="clipboard" checked />
+              </div>
+
+              <div class="row">
+                <div class="row-info">
+                  <div class="row-title">快捷键防护</div>
+                  <div class="row-sub">阻止网页捕获 ⌘/Ctrl/Alt 组合键、Esc 与 F1–F12</div>
+                </div>
+                <input type="checkbox" class="cr-toggle" data-stealth="shortcuts" checked />
+              </div>
+            </div>
+          </details>
+        </div>
+
         <div class="card">
           <div class="row">
             <div class="row-info">
               <div class="row-title">删除浏览数据</div>
-              <div class="row-sub">立即清除本次会话的浏览记录、Cookie、缓存和站点数据</div>
+              <div class="row-sub">立即清除本次会话的浏览记录、Cookie、缓存、站点数据并轮换指纹种子</div>
             </div>
-            <button type="button" class="cr-btn danger" id="btn-clear-browsing-data">删除数据</button>
-          </div>
-
-          <div class="row">
-            <div class="row-info">
-              <div class="row-title">标签页可见性防护</div>
-              <div class="row-sub">切标签页或最小化窗口时，网页始终读取为可见状态</div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="cr-btn" id="btn-clear-browsing-data">删除数据</button>
+              <button type="button" class="cr-btn danger" id="btn-burn-session">一键焚毁</button>
             </div>
-            <input type="checkbox" class="cr-toggle" data-stealth="tabVisibility" checked />
-          </div>
-
-          <div class="row">
-            <div class="row-info">
-              <div class="row-title">窗口焦点防护</div>
-              <div class="row-sub">切换应用或窗口失焦时，网页仍认为处于聚焦状态</div>
-            </div>
-            <input type="checkbox" class="cr-toggle" data-stealth="windowFocus" checked />
-          </div>
-
-          <div class="row">
-            <div class="row-info">
-              <div class="row-title">退出全屏无感知</div>
-              <div class="row-sub">退出全屏时不向网页派发 fullscreenchange 事件</div>
-            </div>
-            <input type="checkbox" class="cr-toggle" data-stealth="fullscreen" checked />
-          </div>
-
-          <div class="row">
-            <div class="row-info">
-              <div class="row-title">始终报告为全屏</div>
-              <div class="row-sub">未进入全屏时，网页也始终读取为全屏状态</div>
-            </div>
-            <input type="checkbox" class="cr-toggle" data-stealth="alwaysFullscreen" />
-          </div>
-
-          <div class="row">
-            <div class="row-info">
-              <div class="row-title">窗口尺寸与分屏伪装</div>
-              <div class="row-sub">分屏或缩放窗口时不触发 resize，固定向页面上报伪装分辨率</div>
-            </div>
-            <input type="checkbox" class="cr-toggle" data-stealth="windowResize" checked />
-          </div>
-
-          <div class="row">
-            <div class="row-info">
-              <div class="row-title">伪装分辨率 (宽 × 高)</div>
-              <div class="row-sub">开启窗口尺寸伪装时向网页上报的尺寸</div>
-            </div>
-            <div class="dim-inline">
-              <input type="number" class="cr-input" id="set-spoof-w" min="800" max="7680" value="1920" />
-              <span>×</span>
-              <input type="number" class="cr-input" id="set-spoof-h" min="600" max="4320" value="1080" />
-              <button type="button" class="cr-btn" id="btn-save-dim">应用</button>
-            </div>
-          </div>
-
-          <div class="row">
-            <div class="row-info">
-              <div class="row-title">右键菜单防护</div>
-              <div class="row-sub">使用原生系统右键菜单，阻止网页劫持 contextmenu</div>
-            </div>
-            <input type="checkbox" class="cr-toggle" data-stealth="contextMenu" checked />
-          </div>
-
-          <div class="row">
-            <div class="row-info">
-              <div class="row-title">剪贴板防护</div>
-              <div class="row-sub">静默执行复制、剪切、粘贴与全选，网页无法监听</div>
-            </div>
-            <input type="checkbox" class="cr-toggle" data-stealth="clipboard" checked />
-          </div>
-
-          <div class="row">
-            <div class="row-info">
-              <div class="row-title">快捷键防护</div>
-              <div class="row-sub">阻止网页捕获 ⌘/Ctrl/Alt 组合键、Esc 与 F1–F12</div>
-            </div>
-            <input type="checkbox" class="cr-toggle" data-stealth="shortcuts" checked />
           </div>
 
           <div class="row">
@@ -721,24 +1249,18 @@
               <div class="row-sub">实时切换 StealthBrowser 标题栏、新标签页与弹窗配色</div>
             </div>
             <div class="theme-row" id="theme-row">
-              <button type="button" class="swatch-btn" data-theme-pick="blue" title="Chrome 默认蓝">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,#d3e3fd 50%,#0b57d0 50%);"></span>
-              </button>
-              <button type="button" class="swatch-btn" data-theme-pick="grey" title="经典浅灰">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,#dee1e6 50%,#5f6368 50%);"></span>
-              </button>
-              <button type="button" class="swatch-btn" data-theme-pick="dark" title="深色模式">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,#202124 50%,#8ab4f8 50%);"></span>
-              </button>
-              <button type="button" class="swatch-btn" data-theme-pick="green" title="青翠绿">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,#d3ebd8 50%,#146c2e 50%);"></span>
-              </button>
-              <button type="button" class="swatch-btn" data-theme-pick="rose" title="柔粉红">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,#f8d8d8 50%,#b3261e 50%);"></span>
-              </button>
-              <button type="button" class="swatch-btn" data-theme-pick="lavender" title="薰衣草紫">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,#e4dcfa 50%,#65558f 50%);"></span>
-              </button>
+              <div style="position:relative;width:112px;height:112px;border-radius:50%;cursor:crosshair;box-shadow:0 2px 8px rgba(0,0,0,0.08),inset 0 0 0 1px rgba(0,0,0,0.1);touch-action:none;" id="set-wheel-wrap" title="拖动选择颜色（实时渲染）">
+                <canvas id="set-color-wheel" width="224" height="224" style="display:block;width:112px;height:112px;border-radius:50%;"></canvas>
+                <div id="set-wheel-thumb" style="position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.38);transform:translate(-50%,-50%);pointer-events:none;top:50%;left:50%;"></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;min-width:120px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span id="set-wheel-dot" style="width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,0.15);background:#eef0f2;display:inline-block;"></span>
+                  <span id="set-custom-hex" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;">#EEF0F2</span>
+                </div>
+                <input type="range" id="set-light-slider" min="18" max="96" value="94" style="width:130px;cursor:pointer;" />
+                <button type="button" class="cr-btn" id="set-color-reset" style="align-self:flex-start;padding:4px 12px;font-size:12px;">重置</button>
+              </div>
             </div>
           </div>
 
@@ -896,15 +1418,22 @@
       </section>
 
       <!-- 13. 关于 StealthBrowser -->
-      <section class="section-block" id="sec-about" data-keywords="关于 stealthbrowser chrome 版本 更新">
+      <section class="section-block" id="sec-about" data-keywords="关于 stealthbrowser chrome 版本 更新 新功能 what's new">
         <h2 class="section-heading">关于 StealthBrowser</h2>
         <div class="card">
           <div class="about-banner">
             <img src="./icons/app-icon.png" width="46" height="46" style="border-radius:11px;flex-shrink:0;" alt="StealthBrowser" />
             <div>
               <div class="about-name">StealthBrowser</div>
-              <div class="about-status">StealthBrowser 已是最新版本 · v1.0.0（Chromium 136 隐私内核 · arm64）</div>
+              <div class="about-status">StealthBrowser 已是最新版本 · v1.1.0（Chromium 136 隐私内核 · arm64）</div>
             </div>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-title">新功能介绍（What's New）</div>
+              <div class="row-sub">查看 StealthBrowser v1.1.0 的核心升级与隐私功能亮点</div>
+            </div>
+            <button type="button" class="cr-btn" id="btn-open-whats-new">查看新功能</button>
           </div>
           <div class="row">
             <div class="row-info">
@@ -940,12 +1469,16 @@
       currentState = state;
       if (!state) return;
 
-      document.documentElement.dataset.theme = state.theme || 'blue';
+      const PRESET_HEX = { grey: '#eef0f2', blue: '#d3e3fd', dark: '#202124', green: '#d3ebd8', rose: '#f8d8d8', lavender: '#e4dcfa' };
+      const theme = state.theme || 'grey';
+      const hex = /^#[0-9a-f]{6}$/i.test(theme) ? theme : (PRESET_HEX[theme] || '#eef0f2');
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      const isDark = 0.299 * r + 0.587 * g + 0.114 * b < 140;
+      document.documentElement.dataset.theme = isDark ? 'dark' : 'grey';
 
-      // Theme swatches
-      document.querySelectorAll('.swatch-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.themePick === (state.theme || 'blue'));
-      });
+      if (window.__syncSettingsWheel) window.__syncSettingsWheel(hex);
 
       // Bookmarks bar & zoom
       document.getElementById('set-bookmarks-bar').checked = Boolean(state.showBookmarksBar);
@@ -956,6 +1489,9 @@
       if (cfg.searchEngine) {
         document.getElementById('set-search-engine').value = cfg.searchEngine;
       }
+      const level = cfg.protectionLevel || 'enhanced';
+      const radioEl = document.getElementById('sb-radio-' + level);
+      if (radioEl) radioEl.checked = true;
       document.querySelectorAll('.cr-toggle[data-stealth]').forEach((el) => {
         el.checked = Boolean(cfg[el.dataset.stealth]);
       });
@@ -979,22 +1515,86 @@
       }
     };
 
-    // Left sidebar navigation
-    const navButtons = document.querySelectorAll('.nav-item');
+    // Left sidebar navigation + ScrollSpy
+    const navButtons = Array.from(document.querySelectorAll('.nav-item'));
+    const navByTarget = new Map(navButtons.map((btn) => [btn.dataset.target, btn]));
+    const sections = Array.from(document.querySelectorAll('.section-block'));
+    let activeTargetId = navButtons.find((b) => b.classList.contains('active'))?.dataset.target || null;
+    let scrollSpyLocked = false;
+    let scrollSpyUnlockTimer = null;
+    let scrollRafId = null;
+
+    function setActiveNav(targetId, keepNavVisible = true) {
+      if (!targetId || targetId === activeTargetId) return;
+      const nextBtn = navByTarget.get(targetId);
+      if (!nextBtn) return;
+      activeTargetId = targetId;
+      navButtons.forEach((b) => b.classList.toggle('active', b === nextBtn));
+      if (keepNavVisible) {
+        nextBtn.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function updateActiveNavFromScroll() {
+      scrollRafId = null;
+      if (scrollSpyLocked) return;
+
+      const visibleSections = sections.filter((sec) => !sec.hidden);
+      if (!visibleSections.length) return;
+
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atBottom) {
+        setActiveNav(visibleSections[visibleSections.length - 1].id);
+        return;
+      }
+
+      const threshold = 120; // sticky header (56px) + visual offset
+      let current = visibleSections[0];
+      for (const sec of visibleSections) {
+        if (sec.getBoundingClientRect().top <= threshold) {
+          current = sec;
+        } else {
+          break;
+        }
+      }
+      setActiveNav(current.id);
+    }
+
+    function scheduleScrollSpy() {
+      if (scrollRafId !== null) return;
+      scrollRafId = requestAnimationFrame(updateActiveNavFromScroll);
+    }
+
+    function unlockScrollSpy() {
+      scrollSpyLocked = false;
+      clearTimeout(scrollSpyUnlockTimer);
+      scrollSpyUnlockTimer = null;
+    }
+
     navButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
-        navButtons.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
         const target = document.getElementById(btn.dataset.target);
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setActiveNav(btn.dataset.target, false);
+        if (!target || target.hidden) return;
+        scrollSpyLocked = true;
+        clearTimeout(scrollSpyUnlockTimer);
+        scrollSpyUnlockTimer = setTimeout(unlockScrollSpy, 700);
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     });
+
+    window.addEventListener('scroll', scheduleScrollSpy, { passive: true });
+    window.addEventListener('resize', scheduleScrollSpy, { passive: true });
+    window.addEventListener('scrollend', unlockScrollSpy, { passive: true });
+    window.addEventListener('wheel', unlockScrollSpy, { passive: true });
+    window.addEventListener('touchstart', unlockScrollSpy, { passive: true });
+    updateActiveNavFromScroll();
 
     // Live Settings Search
     const searchInput = document.getElementById('settings-search');
     searchInput.addEventListener('input', () => {
       const q = searchInput.value.trim().toLowerCase();
-      document.querySelectorAll('.section-block').forEach((sec) => {
+      sections.forEach((sec) => {
         if (!q) {
           sec.hidden = false;
           return;
@@ -1002,15 +1602,150 @@
         const hay = (sec.dataset.keywords + ' ' + sec.textContent).toLowerCase();
         sec.hidden = !hay.includes(q);
       });
+      unlockScrollSpy();
+      scheduleScrollSpy();
     });
 
     // Appearance controls
-    document.querySelectorAll('.swatch-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        sendCmd('set-theme', btn.dataset.themePick);
-        showToast('已切换外观主题');
-      });
-    });
+    // Circular real-time color wheel in Settings
+    (function initSettingsWheel() {
+      const wrap = document.getElementById('set-wheel-wrap');
+      const canvas = document.getElementById('set-color-wheel');
+      const thumb = document.getElementById('set-wheel-thumb');
+      const dot = document.getElementById('set-wheel-dot');
+      const hexLabel = document.getElementById('set-custom-hex');
+      const lightSlider = document.getElementById('set-light-slider');
+      const resetBtn = document.getElementById('set-color-reset');
+      if (!wrap || !canvas) return;
+      let hue = 0, sat = 0, light = 94, dragging = false;
+
+      function hslToHex(h, s, l) {
+        const sn = s / 100, ln = l / 100, k = (n) => (n + h / 30) % 12;
+        const a = sn * Math.min(ln, 1 - ln);
+        const f = (n) => ln - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+        const c = (x) => Math.max(0, Math.min(255, Math.round(x * 255))).toString(16).padStart(2, '0');
+        return '#' + c(f(0)) + c(f(8)) + c(f(4));
+      }
+      function hexToHsl(hex) {
+        const r = parseInt(hex.slice(1, 3), 16) / 255;
+        const g = parseInt(hex.slice(3, 5), 16) / 255;
+        const b = parseInt(hex.slice(5, 7), 16) / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+        let h = 0, s = 0;
+        if (d !== 0) {
+          s = d / (1 - Math.abs(2 * l - 1));
+          if (max === r) h = ((g - b) / d) % 6;
+          else if (max === g) h = (b - r) / d + 2;
+          else h = (r - g) / d + 4;
+          h = Math.round(h * 60);
+          if (h < 0) h += 360;
+        }
+        return { h, s: Math.round(s * 100), l: Math.round(l * 100) };
+      }
+      function drawWheel() {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height, r = w / 2;
+        ctx.clearRect(0, 0, w, h);
+        const grad = ctx.createConicGradient(0, r, r);
+        for (let i = 0; i <= 360; i += 30) grad.addColorStop(i / 360, `hsl(${i}, 90%, ${light}%)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(r, r, r, 0, Math.PI * 2);
+        ctx.fill();
+        const rad = ctx.createRadialGradient(r, r, 0, r, r, r);
+        rad.addColorStop(0, `hsl(0, 0%, ${light}%)`);
+        rad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = rad;
+        ctx.beginPath();
+        ctx.arc(r, r, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      function updateUI(hex) {
+        const size = wrap.clientWidth || 112;
+        const rad = (hue * Math.PI) / 180;
+        const dist = (sat / 100) * (size / 2);
+        if (thumb) {
+          thumb.style.left = (size / 2 + Math.cos(rad) * dist) + 'px';
+          thumb.style.top = (size / 2 + Math.sin(rad) * dist) + 'px';
+          thumb.style.background = hex;
+        }
+        if (dot) dot.style.background = hex;
+        if (hexLabel) hexLabel.textContent = hex.toUpperCase();
+      }
+      let lastSentAt = 0, pendingHex = null, sendTimer = null, lastDrawnLight = -1;
+      function sendThemeThrottled(hex, force = false) {
+        pendingHex = hex;
+        const now = performance.now();
+        if (force || now - lastSentAt >= 120) {
+          if (sendTimer) { clearTimeout(sendTimer); sendTimer = null; }
+          lastSentAt = now;
+          sendCmd('set-theme', hex);
+          return;
+        }
+        if (!sendTimer) {
+          sendTimer = setTimeout(() => {
+            sendTimer = null;
+            lastSentAt = performance.now();
+            if (pendingHex) sendCmd('set-theme', pendingHex);
+          }, 120);
+        }
+      }
+      function pickFromEvent(e, force = false) {
+        const rect = wrap.getBoundingClientRect();
+        const dx = e.clientX - (rect.left + rect.width / 2);
+        const dy = e.clientY - (rect.top + rect.height / 2);
+        const radius = rect.width / 2;
+        sat = Math.round(Math.min(1, Math.hypot(dx, dy) / radius) * 100);
+        let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        if (deg < 0) deg += 360;
+        hue = Math.round(deg);
+        const hex = hslToHex(hue, sat, light);
+        updateUI(hex);
+        sendThemeThrottled(hex, force);
+      }
+      window.__syncSettingsWheel = function (hex) {
+        if (dragging) return;
+        const hsl = hexToHsl(hex);
+        hue = hsl.h; sat = hsl.s;
+        const nextLight = Math.max(18, Math.min(96, hsl.l));
+        const lightChanged = nextLight !== lastDrawnLight;
+        light = nextLight;
+        if (lightSlider && document.activeElement !== lightSlider) lightSlider.value = String(light);
+        if (lightChanged) { lastDrawnLight = light; drawWheel(); }
+        updateUI(hex);
+      };
+      wrap.addEventListener('pointerdown', (e) => { dragging = true; try { wrap.setPointerCapture(e.pointerId); } catch (_) {} pickFromEvent(e, true); });
+      wrap.addEventListener('pointermove', (e) => { if (dragging) pickFromEvent(e, false); });
+      const endDrag = () => { if (!dragging) return; dragging = false; if (pendingHex) sendThemeThrottled(pendingHex, true); };
+      wrap.addEventListener('pointerup', endDrag);
+      wrap.addEventListener('pointercancel', endDrag);
+      if (lightSlider) {
+        lightSlider.addEventListener('input', (e) => {
+          light = Number(e.target.value);
+          lastDrawnLight = light;
+          drawWheel();
+          const hex = hslToHex(hue, sat, light);
+          updateUI(hex);
+          sendThemeThrottled(hex, false);
+        });
+        lightSlider.addEventListener('change', () => {
+          if (pendingHex) sendThemeThrottled(pendingHex, true);
+        });
+      }
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          hue = 210; sat = 12; light = 94;
+          lastDrawnLight = light;
+          if (lightSlider) lightSlider.value = '94';
+          drawWheel();
+          updateUI('#eef0f2');
+          sendThemeThrottled('#eef0f2', true);
+        });
+      }
+      lastDrawnLight = light;
+      drawWheel();
+      updateUI('#eef0f2');
+    })();
     document.getElementById('set-bookmarks-bar').addEventListener('change', () => {
       sendCmd('toggle-bookmarks-bar');
     });
@@ -1038,10 +1773,110 @@
       showToast(`已应用伪装分辨率 ${w}×${h}`);
     });
 
-    // Clear data
+    // Safe Browsing 3-tier radio accordion
+    const PROTECTION_PRESETS = {
+      enhanced: {
+        protectionLevel: 'enhanced',
+        blockTrackers: true,
+        stripTrackingParams: true,
+        blockThirdPartyCookies: true,
+        stripReferer: true,
+        httpsOnly: true,
+        strictPermissions: true,
+        antiFingerprint: true,
+        blockWebRtc: true,
+        tabVisibility: true,
+        windowFocus: true,
+        fullscreen: true,
+        windowResize: true,
+        contextMenu: true,
+        clipboard: true,
+        shortcuts: true
+      },
+      standard: {
+        protectionLevel: 'standard',
+        blockTrackers: true,
+        stripTrackingParams: true,
+        blockThirdPartyCookies: false,
+        stripReferer: true,
+        httpsOnly: true,
+        strictPermissions: true,
+        antiFingerprint: false,
+        blockWebRtc: false,
+        tabVisibility: true,
+        windowFocus: true,
+        fullscreen: false,
+        windowResize: false,
+        contextMenu: false,
+        clipboard: false,
+        shortcuts: false
+      },
+      off: {
+        protectionLevel: 'off',
+        blockTrackers: false,
+        stripTrackingParams: false,
+        blockThirdPartyCookies: false,
+        stripReferer: false,
+        httpsOnly: false,
+        strictPermissions: false,
+        antiFingerprint: false,
+        blockWebRtc: false,
+        tabVisibility: false,
+        windowFocus: false,
+        fullscreen: false,
+        alwaysFullscreen: false,
+        windowResize: false,
+        contextMenu: false,
+        clipboard: false,
+        shortcuts: false
+      }
+    };
+
+    function applyProtectionLevel(level) {
+      const preset = PROTECTION_PRESETS[level];
+      if (!preset) return;
+      const radio = document.getElementById('sb-radio-' + level);
+      if (radio) radio.checked = true;
+      // Auto-expand the selected tier if it has details
+      document.querySelectorAll('.sb-option').forEach((opt) => {
+        if (opt.dataset.level === level && opt.querySelector('.sb-details')) {
+          opt.classList.add('expanded');
+        } else if (opt.dataset.level !== level) {
+          opt.classList.remove('expanded');
+        }
+      });
+      sendCmd('update-config', preset);
+      const names = { enhanced: '增强型保护', standard: '标准保护', off: '不保护' };
+      showToast(`已切换为「${names[level]}」`);
+    }
+
+    document.querySelectorAll('[data-select-level]').forEach((head) => {
+      head.addEventListener('click', (e) => {
+        if (e.target.closest('[data-toggle-expand]')) return;
+        applyProtectionLevel(head.dataset.selectLevel);
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-expand]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const opt = btn.closest('.sb-option');
+        if (opt) opt.classList.toggle('expanded');
+      });
+    });
+
+    const learnMoreLink = document.getElementById('sb-learn-more-enhanced');
+    if (learnMoreLink) {
+      learnMoreLink.addEventListener('click', () => sendCmd('open-side-panel', 'privacy'));
+    }
+
+    // Clear data & Burn session
     document.getElementById('btn-clear-browsing-data').addEventListener('click', () => {
       sendCmd('clear-data');
       showToast('已清除所有无痕会话浏览数据');
+    });
+    document.getElementById('btn-burn-session').addEventListener('click', () => {
+      sendCmd('burn-session');
     });
 
     // DeepSeek AI settings
@@ -1065,6 +1900,7 @@
     document.getElementById('btn-open-ai-panel').addEventListener('click', () => sendCmd('open-side-panel', 'ai'));
     document.getElementById('btn-open-downloads').addEventListener('click', () => sendCmd('open-side-panel', 'downloads'));
     document.getElementById('btn-open-test-page').addEventListener('click', () => sendCmd('new-tab', 'stealth://test'));
+    document.getElementById('btn-open-whats-new').addEventListener('click', () => sendCmd('open-whats-new'));
 
     // Reset all settings
     document.getElementById('btn-reset-all').addEventListener('click', () => {

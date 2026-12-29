@@ -5,13 +5,16 @@
   <title>DeepSeek AI 侧边栏</title>
   <style>
     :root {
-      --bg: #ffffff;
-      --subtle: #f8f9fc;
-      --border: #dfe3ea;
-      --text: #1f1f1f;
-      --text-2: #5f6368;
-      --accent: #0b57d0;
-      --accent-bg: #edf2fa;
+      --bg-panel: #ffffff;
+      --surface-container: #f0f4f9;
+      --surface-container-hover: #e3e9f0;
+      --text-primary: #1f1f1f;
+      --text-secondary: #444746;
+      --text-muted: #747775;
+      --accent-bg: #d3e3fd;
+      --accent-text: #041e49;
+      --brand-blue: #0b57d0;
+      --border-subtle: #e0e3e7;
       --danger: #b3261e;
       --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
     }
@@ -19,8 +22,8 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: var(--bg);
-      color: var(--text);
+      background: var(--bg-panel);
+      color: var(--text-primary);
       font-family: var(--font);
       font-size: 13px;
       display: flex;
@@ -30,131 +33,213 @@
     }
 
     .sp-header {
-      height: 46px;
-      padding: 0 10px 0 14px;
+      height: 48px;
+      padding: 6px 12px 4px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid #eef0f4;
+      border-bottom: none;
+      background: transparent;
       flex-shrink: 0;
+      transition: background 0.18s ease, box-shadow 0.18s ease;
     }
-    .sp-left { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; }
-    .sp-actions { display: flex; gap: 2px; }
+    .sp-header.scrolled {
+      background: var(--surface-container);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+    }
+    .sp-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+    .sp-actions { display: flex; align-items: center; gap: 2px; }
     .icon-btn {
-      width: 30px; height: 30px; border: none; border-radius: 50%;
-      background: transparent; color: var(--text-2); cursor: pointer;
+      width: 32px; height: 32px; border: none; border-radius: 50%;
+      background: transparent; color: var(--text-secondary); cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
     }
-    .icon-btn:hover { background: rgba(31, 31, 31, 0.08); color: var(--text); }
+    .icon-btn:hover { background: var(--surface-container); color: var(--text-primary); }
+    .icon-btn:active { transform: scale(0.92); }
 
     .drawer {
+      margin: 4px 14px 8px;
       padding: 12px 14px;
-      background: #f4f7fc;
-      border-bottom: 1px solid var(--border);
+      background: var(--surface-container);
+      border: none;
+      border-radius: 16px;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
     .drawer[hidden] { display: none; }
-    .drawer-title { font-size: 12.5px; font-weight: 600; }
-    .field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--text-2); }
+    .drawer-title { font-size: 12.5px; font-weight: 500; color: var(--text-primary); }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--text-secondary); }
     .field input {
-      height: 32px; padding: 0 10px; border: 1px solid #cfd5df;
-      border-radius: 8px; background: #fff; font-size: 12.5px; outline: none;
+      height: 34px; padding: 0 10px; border: 1px solid var(--border-subtle);
+      border-radius: 10px; background: var(--bg-panel); color: var(--text-primary);
+      font-size: 12.5px; outline: none; transition: border-color 0.15s ease;
     }
-    .field input:focus { border-color: var(--accent); }
+    .field input:focus { border-color: #a8c7fa; }
     .drawer-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .mini-btn {
-      height: 28px; padding: 0 12px; border-radius: 8px;
-      border: 1px solid var(--border); background: #fff; color: var(--text);
+      height: 28px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--border-subtle); background: var(--bg-panel); color: var(--text-primary);
       font-size: 12px; font-weight: 500; cursor: pointer;
     }
-    .mini-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .drawer-msg { font-size: 11.5px; color: var(--text-2); min-height: 14px; }
+    .mini-btn:hover { background: var(--surface-container-hover); }
+    .mini-btn.primary { background: var(--brand-blue); border-color: var(--brand-blue); color: #fff; }
+    .drawer-msg { font-size: 11.5px; color: var(--text-secondary); min-height: 14px; }
 
     .messages {
       flex: 1;
       overflow-y: auto;
-      padding: 16px 14px;
+      padding: 12px 16px 16px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
-    .welcome { margin: auto 0; text-align: center; padding: 12px 6px; }
+    .welcome { margin: auto 0; text-align: center; padding: 16px 4px 12px; }
     .orb {
-      width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 50%;
-      background: #f0f5ff; border: 1px solid #d6e4ff;
+      width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 50%;
+      background: linear-gradient(135deg, #e8f0fe 0%, #ede7f6 100%);
       display: flex; align-items: center; justify-content: center;
     }
-    .w-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
-    .w-sub { font-size: 12px; color: var(--text-2); margin-bottom: 16px; }
-    .sugs { display: flex; flex-direction: column; gap: 7px; }
-    .sug-btn {
-      text-align: left; padding: 10px 13px; border-radius: 12px;
-      border: 1px solid var(--border); background: #fafbfc; color: var(--text);
-      font-family: inherit; font-size: 12.5px; cursor: pointer;
+    .w-title {
+      font-size: 17px; font-weight: 500; letter-spacing: -0.015em; margin-bottom: 22px;
+      background: linear-gradient(95deg, #1f1f1f 0%, #1a3d8f 65%, #4a3f8c 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    .sug-btn:hover { background: var(--accent-bg); border-color: #c2d7fa; }
+    .sugs { display: flex; flex-direction: column; gap: 8px; }
+    .sug-btn {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      text-align: left; padding: 11px 14px; border: none; border-radius: 14px;
+      background: var(--surface-container); color: var(--text-primary);
+      font-family: inherit; font-size: 13.5px; font-weight: 400; cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .sug-btn:hover { background: var(--surface-container-hover); }
+    .sug-btn:active { transform: scale(0.99); }
+    .sug-icon { color: var(--text-secondary); flex-shrink: 0; }
 
     .msg {
-      max-width: 92%; padding: 10px 13px; border-radius: 14px;
-      font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+      max-width: 90%; padding: 10px 14px; border-radius: 16px;
+      font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
     }
-    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
-    .msg.assistant { align-self: flex-start; background: #f4f6f9; color: var(--text); border-bottom-left-radius: 4px; }
-    .msg.error { align-self: stretch; background: #fce8e6; color: var(--danger); }
+    .msg.user { align-self: flex-end; background: var(--surface-container); color: var(--text-primary); border-bottom-right-radius: 4px; }
+    .msg.assistant { align-self: flex-start; background: transparent; color: var(--text-primary); padding: 4px 2px; max-width: 100%; }
+    .msg.error { align-self: stretch; background: #fce8e6; color: var(--danger); border-radius: 12px; }
     .msg-reasoning {
-      font-size: 11.5px; color: var(--text-2); border-left: 2px solid #cbd3df;
-      padding-left: 8px; margin-bottom: 6px;
+      font-size: 12px; color: var(--text-muted); border-left: 2px solid var(--border-subtle);
+      padding-left: 10px; margin-bottom: 8px;
     }
 
-    .composer-wrap { padding: 10px 12px; border-top: 1px solid #eef0f4; flex-shrink: 0; }
+    .composer-wrap { padding: 8px 14px 10px; border-top: none; flex-shrink: 0; }
     .composer {
-      border: 1px solid #d5dbe5; border-radius: 16px; background: var(--subtle);
-      padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 10px 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      display: flex; flex-direction: column; gap: 8px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .composer:focus-within { background: #fff; border-color: var(--accent); }
+    .composer:focus-within {
+      border-color: #a8c7fa;
+      box-shadow: 0 2px 12px rgba(11, 87, 208, 0.08);
+    }
     .tab-chip {
       display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
-      padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border);
-      background: #fff; color: var(--text-2); font-size: 11.5px; cursor: pointer;
+      padding: 4px 10px 4px 8px; border-radius: 999px; border: none;
+      background: var(--surface-container); color: var(--text-primary);
+      font-family: inherit; font-size: 12px; font-weight: 400; cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
     }
-    .tab-chip.active { border-color: #a8c7fa; background: var(--accent-bg); color: var(--accent); }
-    .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .tab-chip:hover { background: var(--surface-container-hover); }
+    .tab-chip:not(.active) {
+      background: transparent; border: 1px dashed var(--border-subtle);
+      color: var(--text-muted); opacity: 0.82;
+    }
+    .tab-chip:not(.active):hover { background: var(--surface-container); opacity: 1; }
+    .chip-favicon { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; object-fit: contain; }
+    .chip-favicon[hidden], .chip-fallback-icon[hidden] { display: none; }
+    .chip-fallback-icon { color: var(--text-secondary); flex-shrink: 0; }
     .chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chip-x { color: var(--text-secondary); font-size: 13px; line-height: 1; margin-left: 1px; flex-shrink: 0; }
 
     #ai-input {
       width: 100%; border: none; outline: none; resize: none; background: transparent;
-      font-family: inherit; font-size: 13px; line-height: 1.45; max-height: 110px; color: var(--text);
+      font-family: inherit; font-size: 13.5px; line-height: 1.48; max-height: 120px;
+      color: var(--text-primary); padding: 0 2px;
     }
+    #ai-input::placeholder { color: var(--text-muted); }
+
     .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .tools { display: flex; align-items: center; gap: 8px; }
-    .model-select {
-      height: 24px; border: 1px solid var(--border); border-radius: 999px;
-      background: #fff; color: var(--text); font-size: 11.5px; padding: 0 8px;
+    .tools { display: flex; align-items: center; gap: 4px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
-    .redact { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--text-2); cursor: pointer; }
+    .ghost-select-wrap {
+      position: relative; display: inline-flex; align-items: center;
+      border-radius: 999px; transition: background 0.15s ease;
+    }
+    .ghost-select-wrap:hover { background: var(--surface-container); }
+    .ghost-select {
+      appearance: none; -webkit-appearance: none; border: none; border-radius: 999px;
+      background: transparent; color: var(--text-secondary); font-family: inherit;
+      font-size: 12.5px; font-weight: 500; padding: 5px 24px 5px 10px;
+      cursor: pointer; outline: none;
+    }
+    .ghost-select-chevron {
+      position: absolute; right: 7px; color: var(--text-secondary); pointer-events: none;
+    }
+    .ghost-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px;
+      border: none; border-radius: 999px; background: transparent;
+      color: var(--text-secondary); font-family: inherit; font-size: 12.5px;
+      font-weight: 500; cursor: pointer; user-select: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .ghost-pill:hover { background: var(--surface-container); }
+    .ghost-pill.active, .ghost-pill:has(input:checked) {
+      background: var(--accent-bg); color: var(--accent-text);
+    }
+    .ghost-pill.active:hover, .ghost-pill:has(input:checked):hover { filter: brightness(0.96); }
+
     .send-btn {
-      width: 28px; height: 28px; border: none; border-radius: 50%;
-      background: var(--accent); color: #fff; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border: none; border-radius: 50%;
+      background: var(--surface-container); color: #9aa0a6; cursor: default;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
     }
-    .send-btn.streaming { background: var(--danger); }
-    .footnote { margin-top: 6px; text-align: center; font-size: 11px; color: var(--text-2); }
+    .send-btn .send-icon-stop { display: none; }
+    .send-btn.ready { background: var(--brand-blue); color: #ffffff; cursor: pointer; }
+    .send-btn.ready:hover { filter: brightness(1.08); }
+    .send-btn.ready:active { transform: scale(0.93); }
+    .send-btn.streaming { background: var(--surface-container-hover); color: var(--text-primary); cursor: pointer; }
+    .send-btn.streaming .send-icon-arrow { display: none; }
+    .send-btn.streaming .send-icon-stop { display: block; }
+
+    .footnote { margin-top: 8px; text-align: center; font-size: 11px; color: var(--text-muted); }
   </style>
 </head>
 <body>
-  <div class="sp-header">
+  <div class="sp-header" id="sp-header">
     <div class="sp-left">
       <img src="icons/deepseek-color.svg" width="19" height="19" alt="" />
       <span>DeepSeek</span>
     </div>
     <div class="sp-actions">
       <button type="button" class="icon-btn" id="btn-new" title="新建对话">
-        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </button>
       <button type="button" class="icon-btn" id="btn-settings" title="API 设置">
-        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.2"/><path d="M13 9.7a1 1 0 0 0 .2 1.1l.04.04a1.25 1.25 0 1 1-1.76 1.76l-.04-.04a1 1 0 0 0-1.1-.2 1 1 0 0 0-.62.94v.1a1.25 1.25 0 1 1-2.5 0v-.05a1 1 0 0 0-.66-.94 1 1 0 0 0-1.1.2l-.04.04a1.25 1.25 0 1 1-1.76-1.76l.04-.04a1 1 0 0 0 .2-1.1 1 1 0 0 0-.94-.62h-.1a1.25 1.25 0 1 1 0-2.5h.05a1 1 0 0 0 .94-.66 1 1 0 0 0-.2-1.1l-.04-.04a1.25 1.25 0 1 1 1.76-1.76l.04.04a1 1 0 0 0 1.1.2h.05a1 1 0 0 0 .61-.94v-.1a1.25 1.25 0 1 1 2.5 0v.05a1 1 0 0 0 .62.94 1 1 0 0 0 1.1-.2l.04-.04a1.25 1.25 0 1 1 1.76 1.76l-.04.04a1 1 0 0 0-.2 1.1v.05a1 1 0 0 0 .94.61h.1a1.25 1.25 0 1 1 0 2.5h-.05a1 1 0 0 0-.94.62z"/></svg>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </div>
   </div>
@@ -178,14 +263,40 @@
 
   <div class="messages" id="messages">
     <div class="welcome" id="welcome">
-      <div class="orb"><img src="icons/deepseek-color.svg" width="32" height="32" alt="" /></div>
+      <div class="orb"><img src="icons/deepseek-color.svg" width="30" height="30" alt="" /></div>
       <div class="w-title">我可以帮你了解此页面</div>
-      <div class="w-sub">基于 DeepSeek · 静默读取 · 自动隐私脱敏</div>
       <div class="sugs">
-        <button type="button" class="sug-btn" data-prompt="请简洁总结当前标签页的核心内容。">✦ 总结此标签页</button>
-        <button type="button" class="sug-btn" data-prompt="请提炼当前页面的 3 到 5 个核心要点。">◈ 提炼核心要点</button>
-        <button type="button" class="sug-btn" data-prompt="请将当前页面（或我选中的部分）翻译成自然流畅的中文。">文 翻译主要内容</button>
-        <button type="button" class="sug-btn" data-prompt="请通俗易懂地解释当前页面的重点概念或我选中的内容。">◎ 解释重点概念</button>
+        <button type="button" class="sug-btn" data-prompt="请简洁总结当前标签页的核心内容。">
+          <svg class="sug-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+            <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+          </svg>
+          <span>总结此标签页</span>
+        </button>
+        <button type="button" class="sug-btn" data-prompt="请提炼当前页面的 3 到 5 个核心要点。">
+          <svg class="sug-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 6h11M9 12h11M9 18h11" />
+            <circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none" />
+            <circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none" />
+            <circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span>提炼核心要点</span>
+        </button>
+        <button type="button" class="sug-btn" data-prompt="请将当前页面（或我选中的部分）翻译成自然流畅的中文。">
+          <svg class="sug-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h10M9 4v2m3 0c-.8 3.2-2.8 6-6 8" />
+            <path d="M6.5 9.5c1.2 1.8 3 3.3 5 4.3" />
+            <path d="M13.5 20l3.5-9 3.5 9M14.7 17h4.6" />
+          </svg>
+          <span>翻译主要内容</span>
+        </button>
+        <button type="button" class="sug-btn" data-prompt="请通俗易懂地解释当前页面的重点概念或我选中的内容。">
+          <svg class="sug-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18h6M10 21h4" />
+            <path d="M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.2 1.4 1.3 2.4h5c.1-1 .6-1.8 1.3-2.4A6 6 0 0 0 12 3z" />
+          </svg>
+          <span>解释重点概念</span>
+        </button>
       </div>
     </div>
   </div>
@@ -194,29 +305,43 @@
     <form class="composer" id="ai-form">
       <div>
         <button type="button" class="tab-chip active" id="btn-tab-chip" title="点击切换是否附带当前标签页内容">
-          <span class="chip-dot"></span>
+          <img class="chip-favicon" id="tab-favicon" alt="" hidden />
+          <svg class="chip-fallback-icon" id="tab-fallback" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" />
+            <path d="M3.5 10h13M10 3a10.5 10.5 0 0 1 0 14M10 3a10.5 10.5 0 0 0 0 14" />
+          </svg>
           <span class="chip-text" id="tab-ref">当前标签页</span>
-          <span id="tab-x">×</span>
+          <span class="chip-x" id="tab-x">×</span>
         </button>
       </div>
       <textarea id="ai-input" rows="1" placeholder="问问 DeepSeek…"></textarea>
       <div class="bar">
         <div class="tools">
-          <select class="model-select" id="model-select">
-            <option value="deepseek-chat">DeepSeek V3</option>
-            <option value="deepseek-reasoner">DeepSeek R1</option>
-          </select>
-          <label class="redact" title="发送前自动遮蔽邮箱、手机号、证件号与 API 密钥">
-            <input type="checkbox" id="redact-pii" checked />
+          <div class="ghost-select-wrap">
+            <select class="ghost-select" id="model-select" aria-label="DeepSeek 模型">
+              <option value="deepseek-chat">DeepSeek V3</option>
+              <option value="deepseek-reasoner">DeepSeek R1</option>
+            </select>
+            <svg class="ghost-select-chevron" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 8l4 4 4-4" />
+            </svg>
+          </div>
+          <label class="ghost-pill active" id="redact-chip" title="发送前自动遮蔽邮箱、手机号、证件号与 API 密钥">
+            <input type="checkbox" class="sr-only" id="redact-pii" checked />
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
+              <path d="M9.5 12l1.8 1.8 3.4-3.6" />
+            </svg>
             <span>隐私脱敏</span>
           </label>
         </div>
-        <button type="submit" class="send-btn" id="btn-send" title="发送">
-          <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14V4M4.5 8.5 9 4l4.5 4.5"/></svg>
+        <button type="submit" class="send-btn" id="btn-send" title="发送" disabled>
+          <svg class="send-icon-arrow" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15V5M5.5 9.5L10 5l4.5 4.5"/></svg>
+          <svg class="send-icon-stop" viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2"/></svg>
         </button>
       </div>
     </form>
-    <div class="footnote">对话仅存当前侧边栏内存 · 网页无法感知读取</div>
+    <div class="footnote">内容由 DeepSeek 生成，请注意核实</div>
   </div>
 
   <script src="sidepanel.js"></script>

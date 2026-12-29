@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "infobar": {
+    "enabled": false,
+    "id": "notice-2026-01",
+    "startAt": "2026-01-01T00:00:00+08:00",
+    "endAt": "2026-12-31T23:59:59+08:00",
+    "message": "StealthBrowser 有新版本可用，点击前往下载最新 Chromium 162 原生版。",
+    "buttonText": "了解详情",
+    "linkUrl": "https://github.com/zhengchangr/stealth-browser/releases/latest",
+    "dismissible": true
+  },
+  "ntp": {
+    "enabled": false,
+    "id": "festival-2026-01",
+    "startAt": "2026-01-01T00:00:00+08:00",
+    "endAt": "2026-12-31T23:59:59+08:00",
+    "placeholder": "搜索或输入网址",
+    "doodleImageUrl": "",
+    "effect": "none",
+    "_availableEffects": ["none", "spring", "fireworks", "lantern", "midautumn", "petal", "snow", "confetti"],
+    "searchBox": {
+      "background": "#ffffff",
+      "borderColor": "",
+      "borderWidth": "0px",
+      "borderRadius": "24px",
+      "shadow": "0 1px 6px 0 rgba(32, 33, 36, 0.28)"
+    }
+  }
+}

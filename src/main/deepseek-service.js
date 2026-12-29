@@ -25,7 +25,7 @@ function redactSensitiveText(text) {
     .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[已脱敏邮箱]')
     .replace(/(?<!\d)1[3-9]\d{9}(?!\d)/g, '[已脱敏手机号]')
     .replace(/(?<!\d)[1-9]\d{5}(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)/g, '[已脱敏证件号]')
-    .replace(/(?<!\d)(?:\d[ -]?){16,19}(?!\d)/g, '[已脱敏卡号]');
+    .replace(/(?<!\d)\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}(?:[ -]\d{1,3})?(?!\d)/g, '[已脱敏卡号]');
 }
 
 class DeepSeekService {
@@ -128,28 +128,28 @@ class DeepSeekService {
 
   async extractTabContext(webContents) {
     if (!webContents || webContents.isDestroyed()) {
-      return { title: '', url: '', selection: '', html: '', totalLength: 0 };
+      return { title: '', url: '', selection: '', text: '', totalLength: 0 };
     }
     try {
       const raw = await webContents.executeJavaScript(
         `(() => {
           const selection = (window.getSelection && String(window.getSelection() || '').trim()) || '';
-          let html = document.documentElement ? String(document.documentElement.outerHTML || '') : '';
-          html = html.replace(/data:image\\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]{200,}/g, 'data:image/[base64-omitted]');
-          const totalLength = html.length;
-          const MAX_HTML = 100000;
+          const rawText = document.body ? String(document.body.innerText || '') : '';
+          const cleaned = rawText.replace(/\\n{3,}/g, '\\n\\n').trim();
+          const totalLength = cleaned.length;
+          const MAX_TEXT = 24000;
           return {
             title: String(document.title || ''),
             url: String(location.href || ''),
             selection: selection.slice(0, 8000),
-            html: html.slice(0, MAX_HTML),
+            text: cleaned.slice(0, MAX_TEXT),
             totalLength
           };
         })()`,
         true
       );
       if (!raw || typeof raw !== 'object') {
-        return { title: '', url: '', selection: '', html: '', totalLength: 0 };
+        return { title: '', url: '', selection: '', text: '', totalLength: 0 };
       }
       return raw;
     } catch (_) {
@@ -157,7 +157,7 @@ class DeepSeekService {
         title: webContents.getTitle() || '',
         url: webContents.getURL() || '',
         selection: '',
-        html: '',
+        text: '',
         totalLength: 0
       };
     }
@@ -209,22 +209,22 @@ class DeepSeekService {
       const safeTitle = shouldRedact ? redactSensitiveText(ctx.title) : ctx.title;
       const safeUrl = ctx.url && !ctx.url.startsWith('file://') ? ctx.url : '浏览器内部页面';
       const safeSelection = shouldRedact ? redactSensitiveText(ctx.selection) : ctx.selection;
-      const safeHtml = shouldRedact ? redactSensitiveText(ctx.html) : ctx.html;
+      const safeText = shouldRedact ? redactSensitiveText(ctx.text) : ctx.text;
 
       const contextParts = [
-        `\n\n以下是用户当前标签页的完整网页 HTML 源码（已由用户授权提供${shouldRedact ? '，并已完成隐私脱敏' : ''}）：`,
+        `\n\n以下是用户当前标签页的网页正文内容（已由用户授权提供${shouldRedact ? '，并已完成隐私脱敏' : ''}）：`,
         `标题：${safeTitle || '无标题'}`,
         `网址：${safeUrl}`
       ];
       if (safeSelection) {
         contextParts.push(`用户当前选中的文本：\n"""\n${safeSelection}\n"""`);
       }
-      if (safeHtml) {
+      if (safeText) {
         const truncatedNote =
-          ctx.totalLength > ctx.html.length
-            ? `（源码总长 ${ctx.totalLength} 字符，已截取前 ${ctx.html.length} 字符）`
+          ctx.totalLength > ctx.text.length
+            ? `（正文总长 ${ctx.totalLength} 字符，已截取前 ${ctx.text.length} 字符）`
             : '';
-        contextParts.push(`完整网页 HTML 源码${truncatedNote}：\n\`\`\`html\n${safeHtml}\n\`\`\``);
+        contextParts.push(`页面正文${truncatedNote}：\n"""\n${safeText}\n"""`);
       }
       systemPrompt += contextParts.join('\n');
     }

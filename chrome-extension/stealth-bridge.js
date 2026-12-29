@@ -1,11 +1,25 @@
 'use strict';
 
 (() => {
-  const CHANNEL = '__sg_cfg_sync_v1__';
+  const HANDSHAKE_ATTR = 'data-sg-hs';
+  let channel = '';
+  const rootEl = document.documentElement;
+  if (rootEl) {
+    const existing = rootEl.getAttribute(HANDSHAKE_ATTR);
+    if (existing) {
+      channel = existing;
+      rootEl.removeAttribute(HANDSHAKE_ATTR);
+    } else {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      channel = '__sg_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      rootEl.setAttribute(HANDSHAKE_ATTR, channel);
+    }
+  }
 
   function pushConfig(cfg) {
-    if (!cfg || typeof cfg !== 'object') return;
-    window.dispatchEvent(new CustomEvent(CHANNEL, { detail: cfg }));
+    if (!channel || !cfg || typeof cfg !== 'object') return;
+    window.dispatchEvent(new CustomEvent(channel, { detail: cfg }));
   }
 
   chrome.storage.local.get('stealthConfig', (res) => {

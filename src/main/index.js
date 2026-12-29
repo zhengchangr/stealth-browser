@@ -2,16 +2,20 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { pathToFileURL } = require('url');
-const { app, BrowserWindow, WebContentsView, ipcMain, session, Menu, clipboard, shell } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session, Menu, clipboard, shell, safeStorage } = require('electron');
 const { StealthInjector } = require('./stealth-injector');
 const { DeepSeekService } = require('./deepseek-service');
+const { PrivacyShield } = require('./privacy-shield');
 
 // Prevent Chromium from throttling timers/rAF or detecting window occlusion when minimized/hidden
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+// Prevent WebRTC from leaking local/public IPs over non-proxied UDP
+app.commandLine.appendSwitch('force-webrtc-ip-handling-policy', 'disable_non_proxied_udp');
 
 const TAB_STRIP_HEIGHT = 40;
 const TOOLBAR_HEIGHT = 46;
@@ -20,26 +24,45 @@ const BOOKMARKS_HEIGHT = 34;
 const PANEL_WIDTH = 380;
 const FRAME_GUTTER = 8;
 
-const CHROME_UA =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36';
+const CHROME_VERSION = (process.versions && process.versions.chrome) || '134.0.0.0';
+const CHROME_MAJOR = CHROME_VERSION.split('.')[0] || '134';
+const CHROME_UA = `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CHROME_MAJOR}.0.0.0 Safari/537.36`;
 
+const APP_VERSION = require('../../package.json').version || '1.1.0';
 const HOME_PAGE_FILE = path.join(__dirname, '..', 'renderer', 'home.html');
 const HOME_PAGE_URL = pathToFileURL(HOME_PAGE_FILE).href;
 const SETTINGS_PAGE_FILE = path.join(__dirname, '..', 'renderer', 'settings.html');
 const SETTINGS_PAGE_URL = pathToFileURL(SETTINGS_PAGE_FILE).href;
-const SETTINGS_DISPLAY_URL = 'chrome://settings';
+const SETTINGS_DISPLAY_URL = 'stealth://settings';
+const WHATS_NEW_PAGE_FILE = path.join(__dirname, '..', 'renderer', 'whats-new.html');
+const WHATS_NEW_PAGE_URL = pathToFileURL(WHATS_NEW_PAGE_FILE).href;
+const WHATS_NEW_DISPLAY_URL = 'chrome://whats-new';
 const TEST_PAGE_FILE = path.join(__dirname, '..', 'renderer', 'test-page.html');
 const TEST_PAGE_URL = pathToFileURL(TEST_PAGE_FILE).href;
 const TEST_DISPLAY_URL = 'stealth://test';
 
 const THEME_FRAME_COLORS = {
   blue: '#d3e3fd',
-  grey: '#dee1e6',
+  grey: '#eef0f2',
   dark: '#202124',
   green: '#d3ebd8',
   rose: '#f8d8d8',
   lavender: '#e4dcfa'
 };
+
+function isHexColor(value) {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+function isValidTheme(theme) {
+  return Boolean(THEME_FRAME_COLORS[theme] || isHexColor(theme));
+}
+
+function resolveFrameColor(theme) {
+  if (THEME_FRAME_COLORS[theme]) return THEME_FRAME_COLORS[theme];
+  if (isHexColor(theme)) return theme;
+  return THEME_FRAME_COLORS.grey;
+}
 
 const SEARCH_ENGINES = {
   google: 'https://www.google.com/search?q=',
@@ -62,11 +85,14 @@ let popupView = null;
 let popupReady = false;
 let activePopup = null; // null | 'menu' | 'tab-search' | 'find' | 'site-info'
 let incognitoSession = null;
+let privacyShield = null;
 let deepseek = null;
+let clipboardClearTimer = null;
 let sidePanelOpen = false;
 let sidePanelView = 'ai';
 let showBookmarksBar = true;
-let currentTheme = 'blue';
+let currentTheme = 'grey';
+let lastWhatsNewVersion = '';
 let windowFocused = true;
 let nextTabId = 1;
 let activeTabId = null;
@@ -78,7 +104,12 @@ let downloads = []; // In-memory session downloads
 /** @type {Map<number, { id: number, view: WebContentsView, devtoolsView: WebContentsView | null, injector: StealthInjector, title: string, url: string, displayUrl: string, favicon: string, loading: boolean, canGoBack: boolean, canGoForward: boolean, pinned: boolean, muted: boolean, audible: boolean }>} */
 const tabs = new Map();
 
+function generateFingerprintSeed() {
+  return crypto.randomBytes(4).readUInt32BE(0);
+}
+
 const DEFAULT_STEALTH_CONFIG = Object.freeze({
+  protectionLevel: 'enhanced',
   tabVisibility: true,
   windowFocus: true,
   fullscreen: true,
@@ -91,13 +122,49 @@ const DEFAULT_STEALTH_CONFIG = Object.freeze({
   shortcuts: true,
   hideWebdriver: true,
   incognito: true,
+  blockTrackers: true,
+  stripTrackingParams: true,
+  blockThirdPartyCookies: true,
+  stripReferer: true,
+  httpsOnly: true,
+  strictPermissions: true,
+  antiFingerprint: true,
+  blockWebRtc: true,
+  contentProtection: false,
+  clipboardAutoClear: false,
   searchEngine: 'google'
 });
 
-let stealthConfig = { ...DEFAULT_STEALTH_CONFIG };
+let stealthConfig = { ...DEFAULT_STEALTH_CONFIG, fingerprintSeed: generateFingerprintSeed() };
+
+function applyContentProtection() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setContentProtection(Boolean(stealthConfig.contentProtection));
+  }
+}
+
+function scheduleClipboardAutoClear() {
+  if (!stealthConfig.clipboardAutoClear) return;
+  if (clipboardClearTimer) {
+    clearTimeout(clipboardClearTimer);
+    clipboardClearTimer = null;
+  }
+  setTimeout(() => {
+    const captured = clipboard.readText();
+    if (!captured) return;
+    clipboardClearTimer = setTimeout(() => {
+      clipboardClearTimer = null;
+      try {
+        if (clipboard.readText() === captured) {
+          clipboard.clear();
+        }
+      } catch (_) {}
+    }, 30000);
+  }, 150);
+}
 
 function getConfig() {
-  return { ...stealthConfig };
+  return { ...stealthConfig, chromeMajor: CHROME_MAJOR, chromeVersion: CHROME_VERSION };
 }
 
 function getPrefsFile() {
@@ -114,10 +181,23 @@ function loadPrefs() {
     if (fs.existsSync(file)) {
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (parsed && typeof parsed === 'object') {
-        if (parsed.theme && THEME_FRAME_COLORS[parsed.theme]) currentTheme = parsed.theme;
+        if (parsed.theme && isValidTheme(parsed.theme)) currentTheme = parsed.theme;
         if (typeof parsed.showBookmarksBar === 'boolean') showBookmarksBar = parsed.showBookmarksBar;
         if (parsed.searchEngine && SEARCH_ENGINES[parsed.searchEngine]) {
           stealthConfig.searchEngine = parsed.searchEngine;
+        }
+        if (typeof parsed.lastWhatsNewVersion === 'string') {
+          lastWhatsNewVersion = parsed.lastWhatsNewVersion;
+        }
+        if (parsed.stealthConfig && typeof parsed.stealthConfig === 'object') {
+          for (const key of Object.keys(DEFAULT_STEALTH_CONFIG)) {
+            if (key in parsed.stealthConfig && typeof parsed.stealthConfig[key] === typeof DEFAULT_STEALTH_CONFIG[key]) {
+              stealthConfig[key] = parsed.stealthConfig[key];
+            }
+          }
+          if (parsed.searchEngine && SEARCH_ENGINES[parsed.searchEngine]) {
+            stealthConfig.searchEngine = parsed.searchEngine;
+          }
         }
       }
     }
@@ -126,13 +206,19 @@ function loadPrefs() {
 
 function savePrefs() {
   try {
+    const persistedStealth = {};
+    for (const key of Object.keys(DEFAULT_STEALTH_CONFIG)) {
+      persistedStealth[key] = stealthConfig[key];
+    }
     fs.writeFileSync(
       getPrefsFile(),
       JSON.stringify(
         {
           theme: currentTheme,
           showBookmarksBar,
-          searchEngine: stealthConfig.searchEngine
+          searchEngine: stealthConfig.searchEngine,
+          lastWhatsNewVersion,
+          stealthConfig: persistedStealth
         },
         null,
         2
@@ -149,6 +235,12 @@ function loadBookmarks() {
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (Array.isArray(parsed) && parsed.length > 0) {
         bookmarks = parsed;
+      } else if (parsed && parsed.encrypted && safeStorage.isEncryptionAvailable()) {
+        const decrypted = safeStorage.decryptString(Buffer.from(parsed.encrypted, 'base64'));
+        const list = JSON.parse(decrypted);
+        if (Array.isArray(list) && list.length > 0) {
+          bookmarks = list;
+        }
       }
     }
   } catch (_) {}
@@ -156,8 +248,20 @@ function loadBookmarks() {
 
 function saveBookmarks() {
   try {
-    fs.writeFileSync(getBookmarksFile(), JSON.stringify(bookmarks, null, 2), 'utf8');
+    if (safeStorage.isEncryptionAvailable()) {
+      const encrypted = safeStorage.encryptString(JSON.stringify(bookmarks)).toString('base64');
+      fs.writeFileSync(getBookmarksFile(), JSON.stringify({ encrypted }, null, 2), 'utf8');
+    } else {
+      fs.writeFileSync(getBookmarksFile(), JSON.stringify(bookmarks, null, 2), 'utf8');
+    }
   } catch (_) {}
+}
+
+function matchesInternalFileUrl(rawUrl, expectedBaseUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  if (!rawUrl.startsWith(expectedBaseUrl)) return false;
+  const nextChar = rawUrl.charAt(expectedBaseUrl.length);
+  return nextChar === '' || nextChar === '?' || nextChar === '#';
 }
 
 function getHomeUrlWithParams() {
@@ -165,7 +269,7 @@ function getHomeUrlWithParams() {
 }
 
 function isHomeUrl(rawUrl) {
-  return Boolean(rawUrl && (rawUrl.startsWith(HOME_PAGE_URL) || rawUrl.includes('/renderer/home.html')));
+  return matchesInternalFileUrl(rawUrl, HOME_PAGE_URL);
 }
 
 function getSettingsUrlWithParams() {
@@ -173,7 +277,15 @@ function getSettingsUrlWithParams() {
 }
 
 function isSettingsUrl(rawUrl) {
-  return Boolean(rawUrl && (rawUrl.startsWith(SETTINGS_PAGE_URL) || rawUrl.includes('/renderer/settings.html')));
+  return matchesInternalFileUrl(rawUrl, SETTINGS_PAGE_URL);
+}
+
+function getWhatsNewUrlWithParams() {
+  return `${WHATS_NEW_PAGE_URL}?theme=${encodeURIComponent(currentTheme)}&version=${encodeURIComponent(APP_VERSION)}`;
+}
+
+function isWhatsNewUrl(rawUrl) {
+  return matchesInternalFileUrl(rawUrl, WHATS_NEW_PAGE_URL);
 }
 
 function openSettingsTab() {
@@ -185,6 +297,17 @@ function openSettingsTab() {
     }
   }
   return createTab(SETTINGS_DISPLAY_URL, true);
+}
+
+function openWhatsNewTab() {
+  closePopup();
+  for (const t of tabs.values()) {
+    if (isWhatsNewUrl(t.url)) {
+      activateTab(t.id);
+      return t.id;
+    }
+  }
+  return createTab(WHATS_NEW_DISPLAY_URL, true);
 }
 
 async function handleSettingsCommand(cmd) {
@@ -206,6 +329,7 @@ async function handleSettingsCommand(cmd) {
       if (cmd.data && typeof cmd.data === 'object') {
         stealthConfig = { ...stealthConfig, ...cmd.data };
         savePrefs();
+        applyContentProtection();
         await Promise.allSettled(Array.from(tabs.values()).map((t) => t.injector.syncConfig()));
         broadcastState();
       }
@@ -213,23 +337,48 @@ async function handleSettingsCommand(cmd) {
     case 'clear-data':
       await clearIncognitoData();
       break;
+    case 'burn-session':
+      await burnSession();
+      break;
     case 'update-ai':
       if (deepseek && cmd.data && typeof cmd.data === 'object') {
-        deepseek.updateSettings(cmd.data);
+        const safeAiData = { ...cmd.data };
+        if (typeof safeAiData.baseUrl === 'string' && safeAiData.baseUrl.trim()) {
+          try {
+            const parsedBase = new URL(safeAiData.baseUrl.trim());
+            const isLocal = parsedBase.hostname === 'localhost' || parsedBase.hostname === '127.0.0.1';
+            if (parsedBase.protocol !== 'https:' && !(parsedBase.protocol === 'http:' && isLocal)) {
+              delete safeAiData.baseUrl;
+            }
+          } catch (_) {
+            delete safeAiData.baseUrl;
+          }
+        }
+        deepseek.updateSettings(safeAiData);
         broadcastState();
       }
       break;
     case 'open-side-panel':
       toggleSidePanel(cmd.data, true);
       break;
+    case 'open-settings':
+      openSettingsTab();
+      break;
+    case 'open-whats-new':
+      openWhatsNewTab();
+      break;
+    case 'new-isolated-tab':
+      createTab(cmd.data || 'stealth://home', true, { isolated: true });
+      break;
     case 'new-tab':
       createTab(cmd.data || 'stealth://home', true);
       break;
     case 'reset-settings':
-      stealthConfig = { ...DEFAULT_STEALTH_CONFIG };
+      stealthConfig = { ...DEFAULT_STEALTH_CONFIG, fingerprintSeed: generateFingerprintSeed() };
       showBookmarksBar = true;
-      setTheme('blue');
+      setTheme('grey');
       savePrefs();
+      applyContentProtection();
       layoutActiveView();
       await Promise.allSettled(Array.from(tabs.values()).map((t) => t.injector.syncConfig()));
       broadcastState();
@@ -245,14 +394,16 @@ function toDisplayUrl(rawUrl) {
   if (!rawUrl) return '';
   if (isHomeUrl(rawUrl)) return '';
   if (isSettingsUrl(rawUrl)) return SETTINGS_DISPLAY_URL;
-  if (rawUrl.startsWith(TEST_PAGE_URL) || rawUrl.includes('/renderer/test-page.html')) return TEST_DISPLAY_URL;
+  if (isWhatsNewUrl(rawUrl)) return WHATS_NEW_DISPLAY_URL;
+  if (matchesInternalFileUrl(rawUrl, TEST_PAGE_URL)) return TEST_DISPLAY_URL;
   return rawUrl;
 }
 
 function normalizeInputUrl(input) {
   const trimmed = (input || '').trim();
   if (!trimmed || trimmed === 'stealth://home' || trimmed === 'chrome://newtab') return getHomeUrlWithParams();
-  if (trimmed === SETTINGS_DISPLAY_URL || trimmed === 'stealth://settings') return getSettingsUrlWithParams();
+  if (trimmed === SETTINGS_DISPLAY_URL || trimmed === 'chrome://settings') return getSettingsUrlWithParams();
+  if (trimmed === WHATS_NEW_DISPLAY_URL || trimmed === 'stealth://whats-new') return getWhatsNewUrlWithParams();
   if (trimmed === TEST_DISPLAY_URL || trimmed === 'stealth://test') return TEST_PAGE_URL;
   if (/^https?:\/\//i.test(trimmed) || /^file:\/\//i.test(trimmed)) return trimmed;
   if (/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+([/?#:].*)?$/.test(trimmed)) return 'https://' + trimmed;
@@ -260,22 +411,44 @@ function normalizeInputUrl(input) {
   return searchBase + encodeURIComponent(trimmed);
 }
 
-function setTheme(theme) {
-  if (!THEME_FRAME_COLORS[theme]) return currentTheme;
-  currentTheme = theme;
-  savePrefs();
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.setBackgroundColor(THEME_FRAME_COLORS[theme]);
-  }
-  // Live-sync theme to any open New Tab pages
+let savePrefsTimer = null;
+let themeSyncTimer = null;
+
+function savePrefsDebounced() {
+  if (savePrefsTimer) clearTimeout(savePrefsTimer);
+  savePrefsTimer = setTimeout(() => {
+    savePrefsTimer = null;
+    savePrefs();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setBackgroundColor(resolveFrameColor(currentTheme));
+    }
+  }, 180);
+}
+
+function flushThemeSync() {
+  themeSyncTimer = null;
+  // Live-sync theme to any open New Tab or What's New pages
   for (const t of tabs.values()) {
-    if (!t.view.webContents.isDestroyed() && isHomeUrl(t.view.webContents.getURL())) {
-      t.view.webContents
-        .executeJavaScript(`if (window.__applyChromeTheme) window.__applyChromeTheme(${JSON.stringify(theme)});`, true)
+    const wc = t.view && t.view.webContents;
+    if (!wc || wc.isDestroyed() || wc.isCrashed()) continue;
+    const tabUrl = wc.getURL();
+    if (isHomeUrl(tabUrl) || isWhatsNewUrl(tabUrl)) {
+      wc.executeJavaScript(`if (window.__applyChromeTheme) window.__applyChromeTheme(${JSON.stringify(currentTheme)});`, true)
         .catch(() => {});
     }
   }
   broadcastState();
+}
+
+function setTheme(theme) {
+  if (!isValidTheme(theme)) return currentTheme;
+  const normalized = isHexColor(theme) ? theme.toLowerCase() : theme;
+  if (normalized === currentTheme) return currentTheme;
+  currentTheme = normalized;
+  savePrefsDebounced();
+  if (!themeSyncTimer) {
+    themeSyncTimer = setTimeout(flushThemeSync, 60);
+  }
   return currentTheme;
 }
 
@@ -324,8 +497,8 @@ function getPopupBounds(type) {
     return { x: Math.max(8, availRight - w - 16), y: topY + 6, width: w, height: h };
   }
   if (type === 'site-info') {
-    const w = 320;
-    const h = 236;
+    const w = 328;
+    const h = 264;
     return { x: 112, y: TOP_BASE_HEIGHT - 2, width: w, height: h };
   }
   return { x: 0, y: 0, width: 0, height: 0 };
@@ -411,12 +584,12 @@ function closeTabDevTools(tab) {
   if (!tab) return;
   const dtView = tab.devtoolsView;
   tab.devtoolsView = null;
-  if (dtView) {
+  if (dtView && mainWindow && !mainWindow.isDestroyed()) {
     try {
       mainWindow.contentView.removeChildView(dtView);
     } catch (_) {}
   }
-  if (!tab.view.webContents.isDestroyed() && tab.view.webContents.isDevToolsOpened()) {
+  if (!tab.closing && tab.view.webContents && !tab.view.webContents.isDestroyed() && tab.view.webContents.isDevToolsOpened()) {
     tab.view.webContents.closeDevTools();
   }
   if (dtView && !dtView.webContents.isDestroyed()) {
@@ -448,8 +621,8 @@ function openTabDevTools(tab) {
 
 function getActiveZoomPercent() {
   const tab = activeTabId !== null ? tabs.get(activeTabId) : null;
-  if (!tab || tab.view.webContents.isDestroyed()) return 100;
-  return Math.round(tab.view.webContents.getZoomFactor() * 100);
+  if (!tab || tab.closing || !tab.view.webContents || tab.view.webContents.isDestroyed()) return 100;
+  return tab.zoomPercent || 100;
 }
 
 function getOrderedTabs() {
@@ -472,6 +645,10 @@ function buildStatePayload() {
     pinned: t.pinned,
     muted: t.muted,
     audible: t.audible,
+    isolated: Boolean(t.isolated),
+    privacyStats: privacyShield && !t.view.webContents.isDestroyed()
+      ? privacyShield.getTabStats(t.view.webContents.id)
+      : null,
     active: t.id === activeTabId
   }));
   return {
@@ -479,6 +656,7 @@ function buildStatePayload() {
     activeTabId,
     closedTabs: closedTabs.slice(0, 10),
     config: getConfig(),
+    privacyStats: privacyShield ? privacyShield.getGlobalStats() : null,
     ai: deepseek ? deepseek.getPublicState() : null,
     sidePanelOpen,
     sidePanelView,
@@ -502,7 +680,7 @@ function broadcastState() {
   if (activePopup && popupView && popupReady && !popupView.webContents.isDestroyed()) {
     popupView.webContents.send('browser:state', payload);
   }
-  // Sync state to any open chrome://settings tabs
+  // Sync state to any open stealth://settings tabs
   const serialized = JSON.stringify(payload);
   for (const t of tabs.values()) {
     if (!t.view.webContents.isDestroyed() && isSettingsUrl(t.view.webContents.getURL())) {
@@ -515,12 +693,15 @@ function broadcastState() {
 
 function adjustZoom(direction) {
   const tab = activeTabId !== null ? tabs.get(activeTabId) : null;
-  if (!tab || tab.view.webContents.isDestroyed()) return 100;
+  if (!tab || tab.closing || !tab.view.webContents || tab.view.webContents.isDestroyed() || tab.view.webContents.isCrashed()) {
+    return 100;
+  }
   const wc = tab.view.webContents;
-  const current = Math.round(wc.getZoomFactor() * 100);
+  const current = tab.zoomPercent || 100;
   let next = 100;
   if (direction === 'in') next = Math.min(200, Math.round((current + 10) / 10) * 10);
   else if (direction === 'out') next = Math.max(50, Math.round((current - 10) / 10) * 10);
+  tab.zoomPercent = next;
   wc.setZoomFactor(next / 100);
   broadcastState();
   return next;
@@ -597,6 +778,15 @@ function handleBrowserAction(action) {
   switch (action) {
     case 'new-tab':
       createTab('stealth://home', true);
+      break;
+    case 'new-isolated-tab':
+      createTab('stealth://home', true, { isolated: true });
+      break;
+    case 'burn-session':
+      burnSession();
+      break;
+    case 'clipboard-copied':
+      scheduleClipboardAutoClear();
       break;
     case 'close-tab':
       if (activeTabId !== null) closeTab(activeTabId);
@@ -682,13 +872,22 @@ function handleBrowserAction(action) {
 // ---------------------------------------------------------------------------
 // Tab Lifecycle
 // ---------------------------------------------------------------------------
-async function createTab(initialUrl = 'stealth://home', activate = true) {
+async function createTab(initialUrl = 'stealth://home', activate = true, options = {}) {
   if (!mainWindow || mainWindow.isDestroyed()) return null;
 
   const id = nextTabId++;
+  const isolated = Boolean(options && options.isolated);
+  let tabSession = incognitoSession;
+  if (isolated) {
+    tabSession = session.fromPartition(`stealth-iso-${id}-${Date.now()}`);
+    tabSession.setUserAgent(CHROME_UA);
+    if (privacyShield) privacyShield.attachToSession(tabSession);
+    setupDownloadsForSession(tabSession);
+  }
+
   const view = new WebContentsView({
     webPreferences: {
-      session: incognitoSession,
+      session: tabSession,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -708,7 +907,9 @@ async function createTab(initialUrl = 'stealth://home', activate = true) {
     view,
     devtoolsView: null,
     injector,
-    title: '新标签页',
+    isolated,
+    tabSession: isolated ? tabSession : null,
+    title: isolated ? '隔离标签页' : '新标签页',
     url: '',
     displayUrl: '',
     favicon: '',
@@ -717,9 +918,32 @@ async function createTab(initialUrl = 'stealth://home', activate = true) {
     canGoForward: false,
     pinned: false,
     muted: false,
-    audible: false
+    audible: false,
+    zoomPercent: 100,
+    closing: false
   };
   tabs.set(id, tab);
+
+  wc.on('did-start-navigation', (_e, url, _isInPlace, isMainFrame) => {
+    if (isMainFrame && privacyShield && url && url !== 'about:blank') {
+      privacyShield.resetTabStats(wc.id);
+    }
+  });
+
+  wc.on('did-fail-load', (_e, errorCode, _errorDescription, validatedURL, isMainFrame) => {
+    if (
+      isMainFrame &&
+      stealthConfig.httpsOnly &&
+      privacyShield &&
+      validatedURL &&
+      validatedURL.startsWith('https://') &&
+      (errorCode === -102 || errorCode === -107 || errorCode === -113 || errorCode === -200 || errorCode === -201 || errorCode === -202 || errorCode === -203)
+    ) {
+      privacyShield.allowHttpFallback(validatedURL);
+      const fallbackUrl = 'http://' + validatedURL.slice('https://'.length);
+      wc.loadURL(fallbackUrl).catch(() => {});
+    }
+  });
 
   wc.on('devtools-closed', () => closeTabDevTools(tab));
 
@@ -816,10 +1040,19 @@ async function createTab(initialUrl = 'stealth://home', activate = true) {
           toggleSidePanel('appearance', true);
           return;
         }
+        if (hash.startsWith('chrome-engine=')) {
+          const nextEngine = hash.slice('chrome-engine='.length);
+          if (SEARCH_ENGINES[nextEngine]) {
+            stealthConfig.searchEngine = nextEngine;
+            savePrefs();
+            broadcastState();
+          }
+          return;
+        }
       }
     }
-    // Handle chrome://settings internal commands securely
-    if (isSettingsUrl(url)) {
+    // Handle stealth://settings and chrome://whats-new internal commands securely
+    if (isSettingsUrl(url) || isWhatsNewUrl(url)) {
       const hashIdx = url.indexOf('#cmd=');
       if (hashIdx >= 0) {
         try {
@@ -834,7 +1067,24 @@ async function createTab(initialUrl = 'stealth://home', activate = true) {
     updateNavFlags();
   });
 
-  wc.setWindowOpenHandler(({ url }) => {
+  wc.setWindowOpenHandler(({ url, disposition }) => {
+    // Preserve native popup windows (with window.opener) for OAuth/payment flows
+    if (disposition === 'new-window') {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 540,
+          height: 680,
+          autoHideMenuBar: true,
+          webPreferences: {
+            session: tabSession,
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true
+          }
+        }
+      };
+    }
     if (url && /^https?:\/\//i.test(url)) {
       createTab(url, true);
     }
@@ -882,6 +1132,7 @@ function activateTab(id) {
 function closeTab(id) {
   const tab = tabs.get(id);
   if (!tab) return;
+  tab.closing = true;
 
   if (tab.displayUrl) {
     closedTabs.unshift({
@@ -900,8 +1151,14 @@ function closeTab(id) {
     mainWindow.contentView.removeChildView(tab.view);
   } catch (_) {}
 
+  const wcId = !tab.view.webContents.isDestroyed() ? tab.view.webContents.id : null;
   tab.injector.destroy();
   if (!tab.view.webContents.isDestroyed()) tab.view.webContents.close();
+  if (privacyShield && wcId) privacyShield.deleteTabStats(wcId);
+  if (tab.isolated && tab.tabSession) {
+    tab.tabSession.clearCache().catch(() => {});
+    tab.tabSession.clearStorageData().catch(() => {});
+  }
   tabs.delete(id);
 
   if (activeTabId === id) {
@@ -911,7 +1168,9 @@ function closeTab(id) {
       const nextIdx = Math.min(closedIdx, orderedAfter.length - 1);
       activateTab(orderedAfter[Math.max(0, nextIdx)].id);
     } else {
-      createTab('stealth://home', true);
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.close();
+      }
       return;
     }
   }
@@ -985,6 +1244,7 @@ function showTabContextMenu(id) {
 
   const menu = Menu.buildFromTemplate([
     { label: '在右侧新建标签页', click: () => createTab('stealth://home', true) },
+    { label: '新建独立隔离标签页', click: () => createTab('stealth://home', true, { isolated: true }) },
     { type: 'separator' },
     {
       label: '重新加载',
@@ -1032,17 +1292,57 @@ async function clearIncognitoData() {
   sessionHistory = [];
   downloads = [];
   closedTabs = [];
-  if (!incognitoSession) return;
-  try {
-    await incognitoSession.clearCache();
-    await incognitoSession.clearStorageData();
-  } catch (_) {}
+  stealthConfig.fingerprintSeed = generateFingerprintSeed();
+  if (privacyShield) privacyShield.resetAll();
+  const sessionsToClear = new Set();
+  if (incognitoSession) sessionsToClear.add(incognitoSession);
+  for (const t of tabs.values()) {
+    if (t.isolated && t.tabSession) sessionsToClear.add(t.tabSession);
+  }
+  for (const ses of sessionsToClear) {
+    try {
+      await ses.clearCache();
+      await ses.clearStorageData();
+    } catch (_) {}
+  }
+  await Promise.allSettled(Array.from(tabs.values()).map((t) => t.injector.syncConfig()));
   broadcastState();
 }
 
-function setupDownloads() {
-  if (!incognitoSession) return;
-  incognitoSession.on('will-download', (_event, item) => {
+async function burnSession() {
+  closePopup();
+  const allTabs = Array.from(tabs.values());
+  activeTabId = null;
+  for (const tab of allTabs) {
+    tab.closing = true;
+    closeTabDevTools(tab);
+    try {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.contentView.removeChildView(tab.view);
+      }
+    } catch (_) {}
+    const wcId = !tab.view.webContents.isDestroyed() ? tab.view.webContents.id : null;
+    tab.injector.destroy();
+    if (!tab.view.webContents.isDestroyed()) tab.view.webContents.close();
+    if (privacyShield && wcId) privacyShield.deleteTabStats(wcId);
+    if (tab.isolated && tab.tabSession) {
+      await tab.tabSession.clearCache().catch(() => {});
+      await tab.tabSession.clearStorageData().catch(() => {});
+    }
+    tabs.delete(tab.id);
+  }
+  try {
+    clipboard.clear();
+  } catch (_) {}
+  await clearIncognitoData();
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    await createTab('stealth://home', true);
+  }
+}
+
+function setupDownloadsForSession(ses) {
+  if (!ses) return;
+  ses.on('will-download', (_event, item) => {
     const dl = {
       id: 'dl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
       filename: item.getFilename(),
@@ -1081,6 +1381,7 @@ function setupAppMenu() {
       label: 'StealthBrowser',
       submenu: [
         { role: 'about', label: '关于 StealthBrowser' },
+        { label: '新功能介绍…', click: () => openWhatsNewTab() },
         { type: 'separator' },
         { label: '设置…', accelerator: 'CmdOrCtrl+,', click: () => openSettingsTab() },
         { label: '自定义外观…', click: () => toggleSidePanel('appearance', true) },
@@ -1096,8 +1397,11 @@ function setupAppMenu() {
       label: '文件',
       submenu: [
         { label: '新建标签页', accelerator: 'CmdOrCtrl+T', click: () => handleBrowserAction('new-tab') },
+        { label: '新建独立隔离标签页', accelerator: 'CmdOrCtrl+Shift+N', click: () => handleBrowserAction('new-isolated-tab') },
         { label: '重新打开已关闭的标签页', accelerator: 'CmdOrCtrl+Shift+T', click: () => handleBrowserAction('reopen-tab') },
         { label: '打开地址栏', accelerator: 'CmdOrCtrl+L', click: () => handleBrowserAction('focus-url') },
+        { type: 'separator' },
+        { label: '一键焚毁所有痕迹', accelerator: 'CmdOrCtrl+Shift+Backspace', click: () => handleBrowserAction('burn-session') },
         { type: 'separator' },
         { label: '关闭标签页', accelerator: 'CmdOrCtrl+W', click: () => handleBrowserAction('close-tab') },
         { type: 'separator' },
@@ -1176,6 +1480,20 @@ function registerIpc() {
   ipcMain.handle('browser:new-tab', (_e, url) => {
     closePopup();
     return createTab(url || 'stealth://home', true);
+  });
+  ipcMain.handle('browser:new-isolated-tab', (_e, url) => {
+    closePopup();
+    return createTab(url || 'stealth://home', true, { isolated: true });
+  });
+  ipcMain.handle('browser:burn-session', async () => {
+    await burnSession();
+    return true;
+  });
+  ipcMain.handle('browser:rotate-fingerprint', async () => {
+    stealthConfig.fingerprintSeed = generateFingerprintSeed();
+    await Promise.allSettled(Array.from(tabs.values()).map((t) => t.injector.syncConfig()));
+    broadcastState();
+    return stealthConfig.fingerprintSeed;
   });
   ipcMain.handle('browser:activate-tab', (_e, id) => {
     closePopup();
@@ -1265,9 +1583,13 @@ function registerIpc() {
     const tab = activeTabId !== null ? tabs.get(activeTabId) : null;
     if (!tab || tab.view.webContents.isDestroyed()) return false;
     const wc = tab.view.webContents;
-    if (action === 'cut') wc.cut();
-    else if (action === 'copy') wc.copy();
-    else if (action === 'paste') wc.paste();
+    if (action === 'cut') {
+      wc.cut();
+      scheduleClipboardAutoClear();
+    } else if (action === 'copy') {
+      wc.copy();
+      scheduleClipboardAutoClear();
+    } else if (action === 'paste') wc.paste();
     return true;
   });
 
@@ -1302,6 +1624,7 @@ function registerIpc() {
     if (partial && typeof partial === 'object') {
       stealthConfig = { ...stealthConfig, ...partial };
       savePrefs();
+      applyContentProtection();
       await Promise.allSettled(Array.from(tabs.values()).map((t) => t.injector.syncConfig()));
       broadcastState();
     }
@@ -1406,7 +1729,7 @@ function createWindow() {
     title: 'StealthBrowser',
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 14, y: 13 },
-    backgroundColor: THEME_FRAME_COLORS[currentTheme] || '#d3e3fd',
+    backgroundColor: resolveFrameColor(currentTheme),
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'chrome-preload.js'),
       contextIsolation: true,
@@ -1416,6 +1739,7 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  applyContentProtection();
   createPopupView();
 
   mainWindow.on('resize', layoutActiveView);
@@ -1445,16 +1769,27 @@ function createWindow() {
     popupReady = false;
   });
 
-  mainWindow.webContents.once('did-finish-load', () => {
-    createTab('stealth://home', true);
+  mainWindow.webContents.once('did-finish-load', async () => {
+    await createTab('stealth://home', true);
+    if (lastWhatsNewVersion !== APP_VERSION) {
+      lastWhatsNewVersion = APP_VERSION;
+      savePrefs();
+      await createTab(WHATS_NEW_DISPLAY_URL, true);
+    }
   });
 }
 
 app.whenReady().then(() => {
   app.setName('StealthBrowser');
+  privacyShield = new PrivacyShield(
+    getConfig,
+    () => broadcastState(),
+    () => mainWindow
+  );
   incognitoSession = session.fromPartition('stealth-incognito-memory');
   incognitoSession.setUserAgent(CHROME_UA);
-  setupDownloads();
+  privacyShield.attachToSession(incognitoSession);
+  setupDownloadsForSession(incognitoSession);
   deepseek = new DeepSeekService();
   loadPrefs();
   loadBookmarks();

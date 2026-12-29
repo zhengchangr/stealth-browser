@@ -32,14 +32,21 @@ function buildStealthScript(initialConfig, updateChannelKey) {
     contextMenu: true,
     clipboard: true,
     shortcuts: true,
-    hideWebdriver: true
+    hideWebdriver: true,
+    antiFingerprint: true,
+    blockWebRtc: true,
+    blockTrackers: true,
+    stripReferer: true,
+    fingerprintSeed: 1337
   }, ${cfgJson});
 
   // Expose a non-enumerable live-update hook reachable only by CDP using the random key
+  let syncSelectStyle = () => {};
   Object.defineProperty(window, UPDATE_KEY, {
     value: (nextCfg) => {
       if (nextCfg && typeof nextCfg === 'object') {
         Object.assign(cfg, nextCfg);
+        syncSelectStyle();
       }
     },
     enumerable: false,
@@ -55,17 +62,28 @@ function buildStealthScript(initialConfig, updateChannelKey) {
 
   function markNative(fn, name) {
     if (typeof fn === 'function') {
-      nativeFnStrings.set(fn, 'function ' + (name || fn.name || '') + '() { [native code] }');
+      const displayName = name || fn.name || '';
+      try {
+        Object.defineProperty(fn, 'name', {
+          value: displayName,
+          writable: false,
+          enumerable: false,
+          configurable: true
+        });
+      } catch (_) {}
+      nativeFnStrings.set(fn, 'function ' + displayName + '() { [native code] }');
     }
     return fn;
   }
 
-  const cloakedToString = function toString() {
-    if (nativeFnStrings.has(this)) {
-      return nativeFnStrings.get(this);
+  const cloakedToString = ({
+    toString() {
+      if (nativeFnStrings.has(this)) {
+        return nativeFnStrings.get(this);
+      }
+      return origFnToString.apply(this, arguments);
     }
-    return origFnToString.apply(this, arguments);
-  };
+  }).toString;
   markNative(cloakedToString, 'toString');
   try {
     Object.defineProperty(Function.prototype, 'toString', {
@@ -75,14 +93,23 @@ function buildStealthScript(initialConfig, updateChannelKey) {
     });
   } catch (_) {}
 
+  function makeNonConstructable(fn) {
+    return ({
+      m() {
+        return fn.apply(this, arguments);
+      }
+    }).m;
+  }
+
   function defineGetter(obj, prop, getter, name) {
     if (!obj) return;
     try {
       const desc = Object.getOwnPropertyDescriptor(obj, prop);
       if (desc && desc.configurable === false) return;
-      markNative(getter, 'get ' + (name || prop));
+      const wrappedGetter = makeNonConstructable(getter);
+      markNative(wrappedGetter, 'get ' + (name || prop));
       Object.defineProperty(obj, prop, {
-        get: getter,
+        get: wrappedGetter,
         set: desc && desc.set ? desc.set : undefined,
         enumerable: desc ? desc.enumerable : true,
         configurable: true
@@ -93,9 +120,10 @@ function buildStealthScript(initialConfig, updateChannelKey) {
   function defineMethod(obj, prop, fn, name) {
     if (!obj) return;
     try {
-      markNative(fn, name || prop);
+      const wrappedFn = makeNonConstructable(fn);
+      markNative(wrappedFn, name || prop);
       Object.defineProperty(obj, prop, {
-        value: fn,
+        value: wrappedFn,
         writable: true,
         enumerable: true,
         configurable: true
@@ -269,13 +297,18 @@ function buildStealthScript(initialConfig, updateChannelKey) {
   // Helper to wrap inline event handler properties (e.g. window.onblur, document.onvisibilitychange)
   function guardEventProp(proto, prop, eventType, targetCheck) {
     if (!proto) return;
-    const origDesc = Object.getOwnPropertyDescriptor(proto, prop);
+    let targetObj = proto;
+    let origDesc = Object.getOwnPropertyDescriptor(targetObj, prop);
+    if ((!origDesc || !origDesc.set) && proto === Window.prototype) {
+      targetObj = window;
+      origDesc = Object.getOwnPropertyDescriptor(targetObj, prop);
+    }
     if (!origDesc || !origDesc.set) return;
     const stored = new WeakMap();
-    const getter = function () {
+    const getter = makeNonConstructable(function () {
       return stored.has(this) ? stored.get(this) : null;
-    };
-    const setter = function (fn) {
+    });
+    const setter = makeNonConstructable(function (fn) {
       stored.set(this, typeof fn === 'function' ? fn : null);
       if (typeof fn !== 'function') {
         origDesc.set.call(this, null);
@@ -291,11 +324,11 @@ function buildStealthScript(initialConfig, updateChannelKey) {
         }
         return fn.apply(this, arguments);
       });
-    };
+    });
     markNative(getter, 'get ' + prop);
     markNative(setter, 'set ' + prop);
     try {
-      Object.defineProperty(proto, prop, {
+      Object.defineProperty(targetObj, prop, {
         get: getter,
         set: setter,
         enumerable: origDesc.enumerable,
@@ -327,12 +360,69 @@ function buildStealthScript(initialConfig, updateChannelKey) {
   guardEventProp(Window.prototype, 'onpaste', 'paste');
   guardEventProp(HTMLElement.prototype, 'onselectstart', 'selectstart');
   guardEventProp(Document.prototype, 'onselectstart', 'selectstart');
+  guardEventProp(Window.prototype, 'onselectstart', 'selectstart');
   guardEventProp(Window.prototype, 'onkeydown', 'keydown');
   guardEventProp(Window.prototype, 'onkeyup', 'keyup');
   guardEventProp(Window.prototype, 'onkeypress', 'keypress');
   guardEventProp(Document.prototype, 'onkeydown', 'keydown');
   guardEventProp(Document.prototype, 'onkeyup', 'keyup');
   guardEventProp(Document.prototype, 'onkeypress', 'keypress');
+
+  // ---------------------------------------------------------------------------
+  // 2b. Capture-phase clipboard/contextmenu shield & CSS user-select unlock
+  // ---------------------------------------------------------------------------
+  // HTML inline attributes (e.g. <body oncopy="return false">) bypass JS setters;
+  // stopping propagation at window capture prevents page handlers without blocking native copy/select.
+  for (const evType of CLIPBOARD_EVENTS) {
+    origAddEventListener.call(window, evType, (e) => {
+      if (cfg.clipboard) e.stopImmediatePropagation();
+    }, true);
+  }
+  origAddEventListener.call(window, 'selectstart', (e) => {
+    if (cfg.clipboard) e.stopImmediatePropagation();
+  }, true);
+  origAddEventListener.call(window, 'contextmenu', (e) => {
+    if (cfg.contextMenu) e.stopImmediatePropagation();
+  }, true);
+
+  const isInternalChromePage =
+    location.protocol === 'file:' &&
+    /\\/renderer\\/(home|settings|whats-new)\\.html$/i.test(location.pathname);
+
+  if (!isInternalChromePage) {
+    // Main frame uses Electron insertCSS(cssOrigin:'user') which beats inline !important and Shadow DOM;
+    // subframes (including OOPIFs) use a high-specificity constructable stylesheet.
+    if (window !== window.top) {
+      const FORCE_SELECT_CSS =
+        ':not(#__st_s0):not(#__st_s1):not(#__st_s2) { -webkit-user-select: text !important; user-select: text !important; }';
+      let selectSheet = null;
+
+      syncSelectStyle = () => {
+        if (typeof CSSStyleSheet !== 'function') return;
+        try {
+          if (!selectSheet) selectSheet = new CSSStyleSheet();
+          selectSheet.replaceSync(cfg.clipboard ? FORCE_SELECT_CSS : '');
+          if (document.adoptedStyleSheets && !document.adoptedStyleSheets.includes(selectSheet)) {
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, selectSheet];
+          }
+        } catch (_) {}
+      };
+      syncSelectStyle();
+
+      // Fallback for inline style="user-select: none !important" inside subframes
+      origAddEventListener.call(window, 'mousedown', (e) => {
+        if (!cfg.clipboard) return;
+        let el = e.target;
+        while (el && el.nodeType === 1) {
+          if (el.style && (el.style.userSelect === 'none' || el.style.webkitUserSelect === 'none')) {
+            el.style.setProperty('user-select', 'text', 'important');
+            el.style.setProperty('-webkit-user-select', 'text', 'important');
+          }
+          el = el.parentElement;
+        }
+      }, true);
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // 3. Tab Visibility & Minimize Spoofing
@@ -482,9 +572,52 @@ function buildStealthScript(initialConfig, updateChannelKey) {
     return true;
   }, 'webkitFullscreenEnabled');
 
+  // Mask InputEvent.prototype.inputType so paste/cut cannot be detected via input/beforeinput
+  if (typeof InputEvent !== 'undefined') {
+    const origInputType = Object.getOwnPropertyDescriptor(InputEvent.prototype, 'inputType');
+    if (origInputType && origInputType.get) {
+      defineGetter(InputEvent.prototype, 'inputType', function () {
+        const val = origInputType.get.call(this);
+        if (cfg.clipboard) {
+          if (val === 'insertFromPaste' || val === 'insertFromPasteAsQuotation') return 'insertText';
+          if (val === 'deleteByCut') return 'deleteContentBackward';
+        }
+        return val;
+      }, 'inputType');
+    }
+  }
+
   // ---------------------------------------------------------------------------
-  // 6. Split-Screen & Window Resize Spoofing
+  // 6. Split-Screen & Window Resize Spoofing (physically consistent macOS geometry)
   // ---------------------------------------------------------------------------
+  const isTopFrame = window === window.top;
+  const MAC_MENUBAR_H = 25;
+  const CHROME_TOP_UI_H = 88;
+
+  function getSpoofGeometry() {
+    const sw = Math.max(800, Number(cfg.spoofWidth) || 1920);
+    const sh = Math.max(600, Number(cfg.spoofHeight) || 1080);
+    const isFs = Boolean(getEffectiveFsElement(document));
+    const availTop = isFs ? 0 : MAC_MENUBAR_H;
+    const availHeight = isFs ? sh : Math.max(400, sh - MAC_MENUBAR_H);
+    const outerHeight = isFs ? sh : availHeight;
+    const innerHeight = isFs ? sh : Math.max(300, outerHeight - CHROME_TOP_UI_H);
+    return {
+      screenWidth: sw,
+      screenHeight: sh,
+      availWidth: sw,
+      availHeight,
+      availLeft: 0,
+      availTop,
+      outerWidth: sw,
+      outerHeight,
+      innerWidth: sw,
+      innerHeight,
+      screenX: 0,
+      screenY: availTop
+    };
+  }
+
   const origInnerWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
   const origInnerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
   const origOuterWidth = Object.getOwnPropertyDescriptor(window, 'outerWidth');
@@ -494,45 +627,47 @@ function buildStealthScript(initialConfig, updateChannelKey) {
   const origScreenLeft = Object.getOwnPropertyDescriptor(window, 'screenLeft');
   const origScreenTop = Object.getOwnPropertyDescriptor(window, 'screenTop');
 
-  defineGetter(window, 'innerWidth', function () {
-    if (cfg.windowResize) return cfg.spoofWidth;
-    return origInnerWidth && origInnerWidth.get ? origInnerWidth.get.call(window) : window.document.documentElement.clientWidth;
-  }, 'innerWidth');
+  if (isTopFrame) {
+    defineGetter(window, 'innerWidth', function () {
+      if (cfg.windowResize) return getSpoofGeometry().innerWidth;
+      return origInnerWidth && origInnerWidth.get ? origInnerWidth.get.call(window) : window.document.documentElement.clientWidth;
+    }, 'innerWidth');
 
-  defineGetter(window, 'innerHeight', function () {
-    if (cfg.windowResize) return cfg.spoofHeight;
-    return origInnerHeight && origInnerHeight.get ? origInnerHeight.get.call(window) : window.document.documentElement.clientHeight;
-  }, 'innerHeight');
+    defineGetter(window, 'innerHeight', function () {
+      if (cfg.windowResize) return getSpoofGeometry().innerHeight;
+      return origInnerHeight && origInnerHeight.get ? origInnerHeight.get.call(window) : window.document.documentElement.clientHeight;
+    }, 'innerHeight');
 
-  defineGetter(window, 'outerWidth', function () {
-    if (cfg.windowResize) return cfg.spoofWidth;
-    return origOuterWidth && origOuterWidth.get ? origOuterWidth.get.call(window) : cfg.spoofWidth;
-  }, 'outerWidth');
+    defineGetter(window, 'outerWidth', function () {
+      if (cfg.windowResize) return getSpoofGeometry().outerWidth;
+      return origOuterWidth && origOuterWidth.get ? origOuterWidth.get.call(window) : cfg.spoofWidth;
+    }, 'outerWidth');
 
-  defineGetter(window, 'outerHeight', function () {
-    if (cfg.windowResize) return cfg.spoofHeight;
-    return origOuterHeight && origOuterHeight.get ? origOuterHeight.get.call(window) : cfg.spoofHeight;
-  }, 'outerHeight');
+    defineGetter(window, 'outerHeight', function () {
+      if (cfg.windowResize) return getSpoofGeometry().outerHeight;
+      return origOuterHeight && origOuterHeight.get ? origOuterHeight.get.call(window) : cfg.spoofHeight;
+    }, 'outerHeight');
 
-  defineGetter(window, 'screenX', function () {
-    if (cfg.windowResize) return 0;
-    return origScreenX && origScreenX.get ? origScreenX.get.call(window) : 0;
-  }, 'screenX');
+    defineGetter(window, 'screenX', function () {
+      if (cfg.windowResize) return getSpoofGeometry().screenX;
+      return origScreenX && origScreenX.get ? origScreenX.get.call(window) : 0;
+    }, 'screenX');
 
-  defineGetter(window, 'screenY', function () {
-    if (cfg.windowResize) return 0;
-    return origScreenY && origScreenY.get ? origScreenY.get.call(window) : 0;
-  }, 'screenY');
+    defineGetter(window, 'screenY', function () {
+      if (cfg.windowResize) return getSpoofGeometry().screenY;
+      return origScreenY && origScreenY.get ? origScreenY.get.call(window) : 0;
+    }, 'screenY');
 
-  defineGetter(window, 'screenLeft', function () {
-    if (cfg.windowResize) return 0;
-    return origScreenLeft && origScreenLeft.get ? origScreenLeft.get.call(window) : 0;
-  }, 'screenLeft');
+    defineGetter(window, 'screenLeft', function () {
+      if (cfg.windowResize) return getSpoofGeometry().screenX;
+      return origScreenLeft && origScreenLeft.get ? origScreenLeft.get.call(window) : 0;
+    }, 'screenLeft');
 
-  defineGetter(window, 'screenTop', function () {
-    if (cfg.windowResize) return 0;
-    return origScreenTop && origScreenTop.get ? origScreenTop.get.call(window) : 0;
-  }, 'screenTop');
+    defineGetter(window, 'screenTop', function () {
+      if (cfg.windowResize) return getSpoofGeometry().screenY;
+      return origScreenTop && origScreenTop.get ? origScreenTop.get.call(window) : 0;
+    }, 'screenTop');
+  }
 
   // Screen.prototype spoofing
   const screenProto = Object.getPrototypeOf(window.screen);
@@ -545,38 +680,38 @@ function buildStealthScript(initialConfig, updateChannelKey) {
     const origAvailT = Object.getOwnPropertyDescriptor(screenProto, 'availTop');
 
     defineGetter(screenProto, 'width', function () {
-      if (cfg.windowResize) return cfg.spoofWidth;
+      if (cfg.windowResize) return getSpoofGeometry().screenWidth;
       return origScrW && origScrW.get ? origScrW.get.call(this) : 1920;
     }, 'width');
 
     defineGetter(screenProto, 'height', function () {
-      if (cfg.windowResize) return cfg.spoofHeight;
+      if (cfg.windowResize) return getSpoofGeometry().screenHeight;
       return origScrH && origScrH.get ? origScrH.get.call(this) : 1080;
     }, 'height');
 
     defineGetter(screenProto, 'availWidth', function () {
-      if (cfg.windowResize) return cfg.spoofWidth;
+      if (cfg.windowResize) return getSpoofGeometry().availWidth;
       return origAvailW && origAvailW.get ? origAvailW.get.call(this) : 1920;
     }, 'availWidth');
 
     defineGetter(screenProto, 'availHeight', function () {
-      if (cfg.windowResize) return cfg.spoofHeight;
-      return origAvailH && origAvailH.get ? origAvailH.get.call(this) : 1080;
+      if (cfg.windowResize) return getSpoofGeometry().availHeight;
+      return origAvailH && origAvailH.get ? origAvailH.get.call(this) : 1055;
     }, 'availHeight');
 
     defineGetter(screenProto, 'availLeft', function () {
-      if (cfg.windowResize) return 0;
+      if (cfg.windowResize) return getSpoofGeometry().availLeft;
       return origAvailL && origAvailL.get ? origAvailL.get.call(this) : 0;
     }, 'availLeft');
 
     defineGetter(screenProto, 'availTop', function () {
-      if (cfg.windowResize) return 0;
-      return origAvailT && origAvailT.get ? origAvailT.get.call(this) : 0;
+      if (cfg.windowResize) return getSpoofGeometry().availTop;
+      return origAvailT && origAvailT.get ? origAvailT.get.call(this) : 25;
     }, 'availTop');
   }
 
-  // VisualViewport spoofing
-  if (window.visualViewport) {
+  // VisualViewport spoofing (top-level frame only)
+  if (isTopFrame && window.visualViewport) {
     const vvProto = Object.getPrototypeOf(window.visualViewport);
     if (vvProto) {
       const origVvW = Object.getOwnPropertyDescriptor(vvProto, 'width');
@@ -584,12 +719,12 @@ function buildStealthScript(initialConfig, updateChannelKey) {
       const origVvScale = Object.getOwnPropertyDescriptor(vvProto, 'scale');
 
       defineGetter(vvProto, 'width', function () {
-        if (cfg.windowResize) return cfg.spoofWidth;
+        if (cfg.windowResize) return getSpoofGeometry().innerWidth;
         return origVvW && origVvW.get ? origVvW.get.call(this) : cfg.spoofWidth;
       }, 'width');
 
       defineGetter(vvProto, 'height', function () {
-        if (cfg.windowResize) return cfg.spoofHeight;
+        if (cfg.windowResize) return getSpoofGeometry().innerHeight;
         return origVvH && origVvH.get ? origVvH.get.call(this) : cfg.spoofHeight;
       }, 'height');
 
@@ -632,19 +767,21 @@ function buildStealthScript(initialConfig, updateChannelKey) {
 
       const isFsQuery = q.includes('display-mode') && q.includes('fullscreen');
       const isSizeQuery =
-        /\b(min-width|max-width|width|min-height|max-height|height|orientation)\b/.test(q);
+        isTopFrame && /\b(min-width|max-width|width|min-height|max-height|height|orientation)\b/.test(q);
 
       if (!isFsQuery && !isSizeQuery) return mql;
 
+      const fnCache = new Map();
       return new Proxy(mql, {
-        get(target, prop, receiver) {
+        get(target, prop) {
           if (prop === 'matches') {
             if (isFsQuery && cfg.fullscreen) {
               return Boolean(getEffectiveFsElement(document));
             }
             if (isSizeQuery && cfg.windowResize) {
-              const w = cfg.spoofWidth;
-              const h = cfg.spoofHeight;
+              const g = getSpoofGeometry();
+              const w = g.innerWidth;
+              const h = g.innerHeight;
               const minW = q.match(/min-width\s*:\s*(\d+)px/);
               const maxW = q.match(/max-width\s*:\s*(\d+)px/);
               const minH = q.match(/min-height\s*:\s*(\d+)px/);
@@ -660,15 +797,26 @@ function buildStealthScript(initialConfig, updateChannelKey) {
             }
           }
           if (prop === 'addEventListener' || prop === 'addListener') {
-            return function () {
-              if ((isFsQuery && cfg.fullscreen) || (isSizeQuery && cfg.windowResize)) {
-                return;
-              }
-              return target[prop].apply(target, arguments);
-            };
+            if (!fnCache.has(prop)) {
+              const fn = makeNonConstructable(function () {
+                if ((isFsQuery && cfg.fullscreen) || (isSizeQuery && cfg.windowResize)) {
+                  return;
+                }
+                return target[prop].apply(target, arguments);
+              });
+              markNative(fn, String(prop));
+              fnCache.set(prop, fn);
+            }
+            return fnCache.get(prop);
           }
           const val = Reflect.get(target, prop, target);
-          return typeof val === 'function' ? val.bind(target) : val;
+          if (typeof val === 'function') {
+            if (!fnCache.has(prop)) {
+              fnCache.set(prop, val.bind(target));
+            }
+            return fnCache.get(prop);
+          }
+          return val;
         }
       });
     };
@@ -676,12 +824,241 @@ function buildStealthScript(initialConfig, updateChannelKey) {
   }
 
   // ---------------------------------------------------------------------------
-  // 7. Navigator Webdriver & Automation Masking
+  // 7. Navigator Webdriver & Client Hints Alignment
   // ---------------------------------------------------------------------------
   if (cfg.hideWebdriver) {
     defineGetter(Navigator.prototype, 'webdriver', function () {
       return false;
     }, 'webdriver');
+  }
+
+  // Align navigator.userAgentData with HTTP Sec-CH-UA and spoofed Chrome UA
+  if (navigator.userAgentData) {
+    const major = String(cfg.chromeMajor || '134');
+    const fullVer = String(cfg.chromeVersion || (major + '.0.0.0'));
+    const uadProto = Object.getPrototypeOf(navigator.userAgentData);
+    const chromeBrands = [
+      { brand: 'Chromium', version: major },
+      { brand: 'Google Chrome', version: major },
+      { brand: 'Not.A/Brand', version: '99' }
+    ];
+    const chromeFullBrands = [
+      { brand: 'Chromium', version: fullVer },
+      { brand: 'Google Chrome', version: fullVer },
+      { brand: 'Not.A/Brand', version: '99.0.0.0' }
+    ];
+    if (uadProto) {
+      defineGetter(uadProto, 'brands', function () {
+        return chromeBrands.map((b) => ({ brand: b.brand, version: b.version }));
+      }, 'brands');
+      defineGetter(uadProto, 'mobile', function () { return false; }, 'mobile');
+      defineGetter(uadProto, 'platform', function () { return 'macOS'; }, 'platform');
+      if (typeof uadProto.getHighEntropyValues === 'function') {
+        const origGetHEV = uadProto.getHighEntropyValues;
+        defineMethod(uadProto, 'getHighEntropyValues', function getHighEntropyValues(hints) {
+          return origGetHEV.apply(this, arguments).then((res) => {
+            const out = Object.assign({}, res, {
+              brands: chromeBrands.map((b) => ({ brand: b.brand, version: b.version })),
+              mobile: false,
+              platform: 'macOS'
+            });
+            if (Array.isArray(hints) && hints.includes('fullVersionList')) {
+              out.fullVersionList = chromeFullBrands.map((b) => ({ brand: b.brand, version: b.version }));
+            }
+            if (Array.isArray(hints) && hints.includes('uaFullVersion')) {
+              out.uaFullVersion = fullVer;
+            }
+            return out;
+          });
+        }, 'getHighEntropyValues');
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8. Anti-Fingerprinting (Canvas, WebGL, Audio, Hardware, GPC, Client Hints)
+  // ---------------------------------------------------------------------------
+  function getSeededNoise(index) {
+    const seed = (Number(cfg.fingerprintSeed) || 1337) >>> 0;
+    let x = (seed ^ Math.imul(index + 1, 2654435761)) >>> 0;
+    x ^= x >>> 16;
+    x = Math.imul(x, 2246822519) >>> 0;
+    x ^= x >>> 13;
+    return (x & 1) ? 1 : -1;
+  }
+
+  // 8a. Global Privacy Control (navigator.globalPrivacyControl & doNotTrack)
+  defineGetter(Navigator.prototype, 'globalPrivacyControl', function () {
+    return Boolean(cfg.stripReferer);
+  }, 'globalPrivacyControl');
+
+  defineGetter(Navigator.prototype, 'doNotTrack', function () {
+    return cfg.stripReferer ? '1' : null;
+  }, 'doNotTrack');
+
+  // 8b. Hardware & Sensor API Generalization
+  const origHwConc = Object.getOwnPropertyDescriptor(Navigator.prototype, 'hardwareConcurrency');
+  defineGetter(Navigator.prototype, 'hardwareConcurrency', function () {
+    if (cfg.antiFingerprint) return 8;
+    return origHwConc && origHwConc.get ? origHwConc.get.call(this) : 8;
+  }, 'hardwareConcurrency');
+
+  const origDevMem = Object.getOwnPropertyDescriptor(Navigator.prototype, 'deviceMemory');
+  if (origDevMem || 'deviceMemory' in Navigator.prototype) {
+    defineGetter(Navigator.prototype, 'deviceMemory', function () {
+      if (cfg.antiFingerprint) return 8;
+      return origDevMem && origDevMem.get ? origDevMem.get.call(this) : 8;
+    }, 'deviceMemory');
+  }
+
+  // Generalize BatteryManager getters in-place so instanceof BatteryManager stays true
+  if (typeof BatteryManager !== 'undefined' && BatteryManager.prototype) {
+    const bp = BatteryManager.prototype;
+    const origCharging = Object.getOwnPropertyDescriptor(bp, 'charging');
+    const origChargingTime = Object.getOwnPropertyDescriptor(bp, 'chargingTime');
+    const origDischargingTime = Object.getOwnPropertyDescriptor(bp, 'dischargingTime');
+    const origLevel = Object.getOwnPropertyDescriptor(bp, 'level');
+    defineGetter(bp, 'charging', function () {
+      return cfg.antiFingerprint ? true : (origCharging && origCharging.get ? origCharging.get.call(this) : true);
+    }, 'charging');
+    defineGetter(bp, 'chargingTime', function () {
+      return cfg.antiFingerprint ? 0 : (origChargingTime && origChargingTime.get ? origChargingTime.get.call(this) : 0);
+    }, 'chargingTime');
+    defineGetter(bp, 'dischargingTime', function () {
+      return cfg.antiFingerprint ? Infinity : (origDischargingTime && origDischargingTime.get ? origDischargingTime.get.call(this) : Infinity);
+    }, 'dischargingTime');
+    defineGetter(bp, 'level', function () {
+      return cfg.antiFingerprint ? 1 : (origLevel && origLevel.get ? origLevel.get.call(this) : 1);
+    }, 'level');
+  }
+
+  // 8c. Canvas Fingerprinting Protection (session-consistent micro-noise)
+  function applyImageDataNoise(imageData) {
+    if (!imageData || !imageData.data || imageData.data.length < 16) return;
+    const data = imageData.data;
+    const totalPixels = Math.floor(data.length / 4);
+    const step = Math.max(1, Math.floor(totalPixels / 12));
+    for (let i = 0; i < totalPixels; i += step) {
+      const idx = i * 4;
+      if (data[idx + 3] === 0) continue; // skip fully transparent pixels
+      const delta = getSeededNoise(i + imageData.width * 31 + imageData.height);
+      const next = data[idx] + delta;
+      data[idx] = next < 0 ? 0 : next > 255 ? 255 : next;
+    }
+  }
+
+  if (typeof CanvasRenderingContext2D !== 'undefined') {
+    const origGetImageData = CanvasRenderingContext2D.prototype.getImageData;
+    if (typeof origGetImageData === 'function') {
+      defineMethod(CanvasRenderingContext2D.prototype, 'getImageData', function getImageData() {
+        const img = origGetImageData.apply(this, arguments);
+        if (cfg.antiFingerprint && img) {
+          try { applyImageDataNoise(img); } catch (_) {}
+        }
+        return img;
+      }, 'getImageData');
+    }
+  }
+
+  if (typeof HTMLCanvasElement !== 'undefined') {
+    const origToDataURL = HTMLCanvasElement.prototype.toDataURL;
+    if (typeof origToDataURL === 'function') {
+      defineMethod(HTMLCanvasElement.prototype, 'toDataURL', function toDataURL() {
+        if (cfg.antiFingerprint && this.width > 0 && this.height > 0 && this.width <= 1024 && this.height <= 1024) {
+          try {
+            const clone = document.createElement('canvas');
+            clone.width = this.width;
+            clone.height = this.height;
+            const ctx = clone.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(this, 0, 0);
+              const img = ctx.getImageData(0, 0, clone.width, clone.height);
+              applyImageDataNoise(img);
+              ctx.putImageData(img, 0, 0);
+              return origToDataURL.apply(clone, arguments);
+            }
+          } catch (_) {}
+        }
+        return origToDataURL.apply(this, arguments);
+      }, 'toDataURL');
+    }
+
+    const origToBlob = HTMLCanvasElement.prototype.toBlob;
+    if (typeof origToBlob === 'function') {
+      defineMethod(HTMLCanvasElement.prototype, 'toBlob', function toBlob() {
+        if (cfg.antiFingerprint && this.width > 0 && this.height > 0 && this.width <= 1024 && this.height <= 1024) {
+          try {
+            const clone = document.createElement('canvas');
+            clone.width = this.width;
+            clone.height = this.height;
+            const ctx = clone.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(this, 0, 0);
+              const img = ctx.getImageData(0, 0, clone.width, clone.height);
+              applyImageDataNoise(img);
+              ctx.putImageData(img, 0, 0);
+              return origToBlob.apply(clone, arguments);
+            }
+          } catch (_) {}
+        }
+        return origToBlob.apply(this, arguments);
+      }, 'toBlob');
+    }
+  }
+
+  // 8d. WebGL Fingerprinting Masking
+  function patchWebGL(Ctor) {
+    if (!Ctor || !Ctor.prototype || typeof Ctor.prototype.getParameter !== 'function') return;
+    const origGetParam = Ctor.prototype.getParameter;
+    defineMethod(Ctor.prototype, 'getParameter', function getParameter(param) {
+      if (cfg.antiFingerprint) {
+        if (param === 37445) return 'Google Inc. (Apple)';
+        if (param === 37446) return 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)';
+      }
+      return origGetParam.apply(this, arguments);
+    }, 'getParameter');
+  }
+  if (typeof WebGLRenderingContext !== 'undefined') patchWebGL(WebGLRenderingContext);
+  if (typeof WebGL2RenderingContext !== 'undefined') patchWebGL(WebGL2RenderingContext);
+
+  // 8e. AudioContext Fingerprinting Noise
+  if (typeof AudioBuffer !== 'undefined' && typeof AudioBuffer.prototype.getChannelData === 'function') {
+    const origGetChannelData = AudioBuffer.prototype.getChannelData;
+    const noisyBuffers = new WeakSet();
+    defineMethod(AudioBuffer.prototype, 'getChannelData', function getChannelData() {
+      const channel = origGetChannelData.apply(this, arguments);
+      if (cfg.antiFingerprint && channel && channel.length > 0 && !noisyBuffers.has(channel)) {
+        noisyBuffers.add(channel);
+        const step = Math.max(1, Math.floor(channel.length / 32));
+        for (let i = 0; i < channel.length; i += step) {
+          channel[i] = channel[i] + getSeededNoise(i) * 1e-7;
+        }
+      }
+      return channel;
+    }, 'getChannelData');
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. Cross-Site Beacon Blocking (preserve same-site subdomains)
+  // ---------------------------------------------------------------------------
+  function getSiteKey(hostname) {
+    const parts = String(hostname || '').toLowerCase().split('.');
+    return parts.length <= 2 ? parts.join('.') : parts.slice(-2).join('.');
+  }
+
+  if (typeof Navigator.prototype.sendBeacon === 'function') {
+    const origSendBeacon = Navigator.prototype.sendBeacon;
+    defineMethod(Navigator.prototype, 'sendBeacon', function sendBeacon(url, data) {
+      if (cfg.blockTrackers && url) {
+        try {
+          const target = new URL(String(url), window.location.href);
+          if (getSiteKey(target.hostname) !== getSiteKey(window.location.hostname)) {
+            return true;
+          }
+        } catch (_) {}
+      }
+      return origSendBeacon.apply(this, arguments);
+    }, 'sendBeacon');
   }
 })();`;
 }

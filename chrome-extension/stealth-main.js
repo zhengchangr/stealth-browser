@@ -1,7 +1,25 @@
 (() => {
   'use strict';
 
-  const CHANNEL = '__sg_cfg_sync_v1__';
+  // Establish a per-document random event channel before any page script runs.
+  // Both stealth-main.js (MAIN) and stealth-bridge.js (ISOLATED) run at document_start;
+  // whichever executes first creates the nonce on a transient attribute and the second removes it.
+  const HANDSHAKE_ATTR = 'data-sg-hs';
+  let channel = '';
+  const rootEl = document.documentElement;
+  if (rootEl) {
+    const existing = rootEl.getAttribute(HANDSHAKE_ATTR);
+    if (existing) {
+      channel = existing;
+      rootEl.removeAttribute(HANDSHAKE_ATTR);
+    } else {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      channel = '__sg_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      rootEl.setAttribute(HANDSHAKE_ATTR, channel);
+    }
+  }
+
   const cfg = {
     tabVisibility: true,
     windowFocus: true,
@@ -20,12 +38,14 @@
   const origAddEventListener = EventTarget.prototype.addEventListener;
   const origRemoveEventListener = EventTarget.prototype.removeEventListener;
 
-  // Listen for live config updates from the isolated-world bridge
-  origAddEventListener.call(window, CHANNEL, (ev) => {
-    if (ev && ev.detail && typeof ev.detail === 'object') {
-      Object.assign(cfg, ev.detail);
-    }
-  }, true);
+  // Listen for live config updates on the secret per-document channel
+  if (channel) {
+    origAddEventListener.call(window, channel, (ev) => {
+      if (ev && ev.detail && typeof ev.detail === 'object') {
+        Object.assign(cfg, ev.detail);
+      }
+    }, true);
+  }
 
   // ---------------------------------------------------------------------------
   // 1. Function.prototype.toString cloaking
@@ -35,17 +55,28 @@
 
   function markNative(fn, name) {
     if (typeof fn === 'function') {
-      nativeFnStrings.set(fn, 'function ' + (name || fn.name || '') + '() { [native code] }');
+      const displayName = name || fn.name || '';
+      try {
+        Object.defineProperty(fn, 'name', {
+          value: displayName,
+          writable: false,
+          enumerable: false,
+          configurable: true
+        });
+      } catch (_) {}
+      nativeFnStrings.set(fn, 'function ' + displayName + '() { [native code] }');
     }
     return fn;
   }
 
-  const cloakedToString = function toString() {
-    if (nativeFnStrings.has(this)) {
-      return nativeFnStrings.get(this);
+  const cloakedToString = ({
+    toString() {
+      if (nativeFnStrings.has(this)) {
+        return nativeFnStrings.get(this);
+      }
+      return origFnToString.apply(this, arguments);
     }
-    return origFnToString.apply(this, arguments);
-  };
+  }).toString;
   markNative(cloakedToString, 'toString');
   try {
     Object.defineProperty(Function.prototype, 'toString', {
@@ -55,14 +86,23 @@
     });
   } catch (_) {}
 
+  function makeNonConstructable(fn) {
+    return ({
+      m() {
+        return fn.apply(this, arguments);
+      }
+    }).m;
+  }
+
   function defineGetter(obj, prop, getter, name) {
     if (!obj) return;
     try {
       const desc = Object.getOwnPropertyDescriptor(obj, prop);
       if (desc && desc.configurable === false) return;
-      markNative(getter, 'get ' + (name || prop));
+      const wrappedGetter = makeNonConstructable(getter);
+      markNative(wrappedGetter, 'get ' + (name || prop));
       Object.defineProperty(obj, prop, {
-        get: getter,
+        get: wrappedGetter,
         set: desc && desc.set ? desc.set : undefined,
         enumerable: desc ? desc.enumerable : true,
         configurable: true
@@ -73,9 +113,10 @@
   function defineMethod(obj, prop, fn, name) {
     if (!obj) return;
     try {
-      markNative(fn, name || prop);
+      const wrappedFn = makeNonConstructable(fn);
+      markNative(wrappedFn, name || prop);
       Object.defineProperty(obj, prop, {
-        value: fn,
+        value: wrappedFn,
         writable: true,
         enumerable: true,
         configurable: true
@@ -227,10 +268,10 @@
     const origDesc = Object.getOwnPropertyDescriptor(proto, prop);
     if (!origDesc || !origDesc.set) return;
     const stored = new WeakMap();
-    const getter = function () {
+    const getter = makeNonConstructable(function () {
       return stored.has(this) ? stored.get(this) : null;
-    };
-    const setter = function (fn) {
+    });
+    const setter = makeNonConstructable(function (fn) {
       stored.set(this, typeof fn === 'function' ? fn : null);
       if (typeof fn !== 'function') {
         origDesc.set.call(this, null);
@@ -241,7 +282,7 @@
         if (shouldSwallowEvent(self, eventType, e)) return undefined;
         return fn.apply(this, arguments);
       });
-    };
+    });
     markNative(getter, 'get ' + prop);
     markNative(setter, 'set ' + prop);
     try {
@@ -406,8 +447,36 @@
   defineGetter(Document.prototype, 'fullscreenEnabled', function () { return true; }, 'fullscreenEnabled');
 
   // ---------------------------------------------------------------------------
-  // 5. Window Resize & Split-Screen Spoofing
+  // 5. Window Resize & Split-Screen Spoofing (physically consistent macOS geometry)
   // ---------------------------------------------------------------------------
+  const isTopFrame = window === window.top;
+  const MAC_MENUBAR_H = 25;
+  const CHROME_TOP_UI_H = 88;
+
+  function getSpoofGeometry() {
+    const sw = Math.max(800, Number(cfg.spoofWidth) || 1920);
+    const sh = Math.max(600, Number(cfg.spoofHeight) || 1080);
+    const isFs = Boolean(getEffectiveFsElement(document));
+    const availTop = isFs ? 0 : MAC_MENUBAR_H;
+    const availHeight = isFs ? sh : Math.max(400, sh - MAC_MENUBAR_H);
+    const outerHeight = isFs ? sh : availHeight;
+    const innerHeight = isFs ? sh : Math.max(300, outerHeight - CHROME_TOP_UI_H);
+    return {
+      screenWidth: sw,
+      screenHeight: sh,
+      availWidth: sw,
+      availHeight,
+      availLeft: 0,
+      availTop,
+      outerWidth: sw,
+      outerHeight,
+      innerWidth: sw,
+      innerHeight,
+      screenX: 0,
+      screenY: availTop
+    };
+  }
+
   const origInnerWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
   const origInnerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
   const origOuterWidth = Object.getOwnPropertyDescriptor(window, 'outerWidth');
@@ -417,14 +486,16 @@
   const origScreenLeft = Object.getOwnPropertyDescriptor(window, 'screenLeft');
   const origScreenTop = Object.getOwnPropertyDescriptor(window, 'screenTop');
 
-  defineGetter(window, 'innerWidth', () => (cfg.windowResize ? cfg.spoofWidth : (origInnerWidth?.get?.call(window) ?? window.document.documentElement.clientWidth)), 'innerWidth');
-  defineGetter(window, 'innerHeight', () => (cfg.windowResize ? cfg.spoofHeight : (origInnerHeight?.get?.call(window) ?? window.document.documentElement.clientHeight)), 'innerHeight');
-  defineGetter(window, 'outerWidth', () => (cfg.windowResize ? cfg.spoofWidth : (origOuterWidth?.get?.call(window) ?? cfg.spoofWidth)), 'outerWidth');
-  defineGetter(window, 'outerHeight', () => (cfg.windowResize ? cfg.spoofHeight : (origOuterHeight?.get?.call(window) ?? cfg.spoofHeight)), 'outerHeight');
-  defineGetter(window, 'screenX', () => (cfg.windowResize ? 0 : (origScreenX?.get?.call(window) ?? 0)), 'screenX');
-  defineGetter(window, 'screenY', () => (cfg.windowResize ? 0 : (origScreenY?.get?.call(window) ?? 0)), 'screenY');
-  defineGetter(window, 'screenLeft', () => (cfg.windowResize ? 0 : (origScreenLeft?.get?.call(window) ?? 0)), 'screenLeft');
-  defineGetter(window, 'screenTop', () => (cfg.windowResize ? 0 : (origScreenTop?.get?.call(window) ?? 0)), 'screenTop');
+  if (isTopFrame) {
+    defineGetter(window, 'innerWidth', () => (cfg.windowResize ? getSpoofGeometry().innerWidth : (origInnerWidth?.get?.call(window) ?? window.document.documentElement.clientWidth)), 'innerWidth');
+    defineGetter(window, 'innerHeight', () => (cfg.windowResize ? getSpoofGeometry().innerHeight : (origInnerHeight?.get?.call(window) ?? window.document.documentElement.clientHeight)), 'innerHeight');
+    defineGetter(window, 'outerWidth', () => (cfg.windowResize ? getSpoofGeometry().outerWidth : (origOuterWidth?.get?.call(window) ?? cfg.spoofWidth)), 'outerWidth');
+    defineGetter(window, 'outerHeight', () => (cfg.windowResize ? getSpoofGeometry().outerHeight : (origOuterHeight?.get?.call(window) ?? cfg.spoofHeight)), 'outerHeight');
+    defineGetter(window, 'screenX', () => (cfg.windowResize ? getSpoofGeometry().screenX : (origScreenX?.get?.call(window) ?? 0)), 'screenX');
+    defineGetter(window, 'screenY', () => (cfg.windowResize ? getSpoofGeometry().screenY : (origScreenY?.get?.call(window) ?? 0)), 'screenY');
+    defineGetter(window, 'screenLeft', () => (cfg.windowResize ? getSpoofGeometry().screenX : (origScreenLeft?.get?.call(window) ?? 0)), 'screenLeft');
+    defineGetter(window, 'screenTop', () => (cfg.windowResize ? getSpoofGeometry().screenY : (origScreenTop?.get?.call(window) ?? 0)), 'screenTop');
+  }
 
   const screenProto = Object.getPrototypeOf(window.screen);
   if (screenProto) {
@@ -435,22 +506,22 @@
     const origAvailL = Object.getOwnPropertyDescriptor(screenProto, 'availLeft');
     const origAvailT = Object.getOwnPropertyDescriptor(screenProto, 'availTop');
 
-    defineGetter(screenProto, 'width', function () { return cfg.windowResize ? cfg.spoofWidth : (origScrW?.get?.call(this) ?? 1920); }, 'width');
-    defineGetter(screenProto, 'height', function () { return cfg.windowResize ? cfg.spoofHeight : (origScrH?.get?.call(this) ?? 1080); }, 'height');
-    defineGetter(screenProto, 'availWidth', function () { return cfg.windowResize ? cfg.spoofWidth : (origAvailW?.get?.call(this) ?? 1920); }, 'availWidth');
-    defineGetter(screenProto, 'availHeight', function () { return cfg.windowResize ? cfg.spoofHeight : (origAvailH?.get?.call(this) ?? 1080); }, 'availHeight');
-    defineGetter(screenProto, 'availLeft', function () { return cfg.windowResize ? 0 : (origAvailL?.get?.call(this) ?? 0); }, 'availLeft');
-    defineGetter(screenProto, 'availTop', function () { return cfg.windowResize ? 0 : (origAvailT?.get?.call(this) ?? 0); }, 'availTop');
+    defineGetter(screenProto, 'width', function () { return cfg.windowResize ? getSpoofGeometry().screenWidth : (origScrW?.get?.call(this) ?? 1920); }, 'width');
+    defineGetter(screenProto, 'height', function () { return cfg.windowResize ? getSpoofGeometry().screenHeight : (origScrH?.get?.call(this) ?? 1080); }, 'height');
+    defineGetter(screenProto, 'availWidth', function () { return cfg.windowResize ? getSpoofGeometry().availWidth : (origAvailW?.get?.call(this) ?? 1920); }, 'availWidth');
+    defineGetter(screenProto, 'availHeight', function () { return cfg.windowResize ? getSpoofGeometry().availHeight : (origAvailH?.get?.call(this) ?? 1055); }, 'availHeight');
+    defineGetter(screenProto, 'availLeft', function () { return cfg.windowResize ? getSpoofGeometry().availLeft : (origAvailL?.get?.call(this) ?? 0); }, 'availLeft');
+    defineGetter(screenProto, 'availTop', function () { return cfg.windowResize ? getSpoofGeometry().availTop : (origAvailT?.get?.call(this) ?? 25); }, 'availTop');
   }
 
-  if (window.visualViewport) {
+  if (isTopFrame && window.visualViewport) {
     const vvProto = Object.getPrototypeOf(window.visualViewport);
     if (vvProto) {
       const origVvW = Object.getOwnPropertyDescriptor(vvProto, 'width');
       const origVvH = Object.getOwnPropertyDescriptor(vvProto, 'height');
       const origVvScale = Object.getOwnPropertyDescriptor(vvProto, 'scale');
-      defineGetter(vvProto, 'width', function () { return cfg.windowResize ? cfg.spoofWidth : (origVvW?.get?.call(this) ?? cfg.spoofWidth); }, 'width');
-      defineGetter(vvProto, 'height', function () { return cfg.windowResize ? cfg.spoofHeight : (origVvH?.get?.call(this) ?? cfg.spoofHeight); }, 'height');
+      defineGetter(vvProto, 'width', function () { return cfg.windowResize ? getSpoofGeometry().innerWidth : (origVvW?.get?.call(this) ?? cfg.spoofWidth); }, 'width');
+      defineGetter(vvProto, 'height', function () { return cfg.windowResize ? getSpoofGeometry().innerHeight : (origVvH?.get?.call(this) ?? cfg.spoofHeight); }, 'height');
       defineGetter(vvProto, 'scale', function () { return cfg.windowResize ? 1 : (origVvScale?.get?.call(this) ?? 1); }, 'scale');
     }
   }
@@ -478,15 +549,17 @@
       const mql = origMM(query);
       const q = String(query || '').toLowerCase();
       const isFsQuery = q.includes('display-mode') && q.includes('fullscreen');
-      const isSizeQuery = /\b(min-width|max-width|width|min-height|max-height|height|orientation)\b/.test(q);
+      const isSizeQuery = isTopFrame && /\b(min-width|max-width|width|min-height|max-height|height|orientation)\b/.test(q);
       if (!isFsQuery && !isSizeQuery) return mql;
+      const fnCache = new Map();
       return new Proxy(mql, {
         get(target, prop) {
           if (prop === 'matches') {
             if (isFsQuery && cfg.fullscreen) return Boolean(getEffectiveFsElement(document));
             if (isSizeQuery && cfg.windowResize) {
-              const w = cfg.spoofWidth;
-              const h = cfg.spoofHeight;
+              const g = getSpoofGeometry();
+              const w = g.innerWidth;
+              const h = g.innerHeight;
               const minW = q.match(/min-width\s*:\s*(\d+)px/);
               const maxW = q.match(/max-width\s*:\s*(\d+)px/);
               const minH = q.match(/min-height\s*:\s*(\d+)px/);
@@ -502,16 +575,42 @@
             }
           }
           if (prop === 'addEventListener' || prop === 'addListener') {
-            return function () {
-              if ((isFsQuery && cfg.fullscreen) || (isSizeQuery && cfg.windowResize)) return;
-              return target[prop].apply(target, arguments);
-            };
+            if (!fnCache.has(prop)) {
+              const fn = makeNonConstructable(function () {
+                if ((isFsQuery && cfg.fullscreen) || (isSizeQuery && cfg.windowResize)) return;
+                return target[prop].apply(target, arguments);
+              });
+              markNative(fn, String(prop));
+              fnCache.set(prop, fn);
+            }
+            return fnCache.get(prop);
           }
           const val = Reflect.get(target, prop, target);
-          return typeof val === 'function' ? val.bind(target) : val;
+          if (typeof val === 'function') {
+            if (!fnCache.has(prop)) {
+              fnCache.set(prop, val.bind(target));
+            }
+            return fnCache.get(prop);
+          }
+          return val;
         }
       });
     }, 'matchMedia');
+  }
+
+  // Mask InputEvent.prototype.inputType so paste/cut aren't detected via input/beforeinput
+  if (typeof InputEvent !== 'undefined') {
+    const origInputType = Object.getOwnPropertyDescriptor(InputEvent.prototype, 'inputType');
+    if (origInputType && origInputType.get) {
+      defineGetter(InputEvent.prototype, 'inputType', function () {
+        const val = origInputType.get.call(this);
+        if (cfg.clipboard) {
+          if (val === 'insertFromPaste' || val === 'insertFromPasteAsQuotation') return 'insertText';
+          if (val === 'deleteByCut') return 'deleteContentBackward';
+        }
+        return val;
+      }, 'inputType');
+    }
   }
 
   // ---------------------------------------------------------------------------
