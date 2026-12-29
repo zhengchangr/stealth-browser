@@ -65,4 +65,4 @@
 
 ## 开源许可
 
-本项目基于 [MIT License](LICENSE) 开源。
+本项目基于 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE) 开源。
