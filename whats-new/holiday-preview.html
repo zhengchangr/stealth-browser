@@ -3,16 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>StealthBrowser 中国节日特效预览</title>
+  <title>StealthBrowser 节日特效预览</title>
   <style>
     :root {
       --ntp-bg: #ffffff;
       --ntp-text: #1f1f1f;
       --ntp-text-muted: #5f6368;
       --ntp-tile-bg: #f1f3f4;
-      --ntp-tile-hover: rgba(31, 31, 31, 0.08);
+      --ntp-tile-hover: rgba(31, 31, 31, 0.06);
+      --ntp-search-bg: rgba(255, 255, 255, 0.92);
+      --ntp-bar-bg: rgba(255, 255, 255, 0.82);
+      --ntp-bar-border: rgba(32, 33, 36, 0.1);
       --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
     }
+    html[data-mode="dark"] {
+      --ntp-bg: #1c1d20;
+      --ntp-text: #eceef1;
+      --ntp-text-muted: #9aa0a6;
+      --ntp-tile-bg: rgba(255, 255, 255, 0.07);
+      --ntp-tile-hover: rgba(255, 255, 255, 0.12);
+      --ntp-search-bg: rgba(36, 38, 43, 0.88);
+      --ntp-bar-bg: rgba(32, 33, 38, 0.82);
+      --ntp-bar-border: rgba(255, 255, 255, 0.12);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%;
@@ -22,7 +36,7 @@
       font-size: 13px;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
-      transition: background 0.45s ease;
+      transition: background 0.4s ease, color 0.3s ease;
     }
 
     /* Top switcher bar (preview only) */
@@ -34,33 +48,44 @@
       z-index: 20;
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
+      gap: 4px;
+      padding: 5px 6px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(32, 33, 36, 0.12);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+      background: var(--ntp-bar-bg);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid var(--ntp-bar-border);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
     }
     .preview-bar button {
       border: none;
       background: transparent;
-      color: #444746;
+      color: var(--ntp-text-muted);
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
-      padding: 7px 14px;
+      padding: 6px 12px;
       border-radius: 999px;
       cursor: pointer;
       transition: background 0.18s, color 0.18s;
       white-space: nowrap;
     }
     .preview-bar button:hover {
-      background: rgba(32, 33, 36, 0.06);
+      background: var(--ntp-tile-hover);
+      color: var(--ntp-text);
     }
     .preview-bar button.active {
-      background: #1a73e8;
-      color: #ffffff;
+      background: var(--ntp-text);
+      color: var(--ntp-bg);
+    }
+    .bar-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--ntp-bar-border);
+      margin: 0 2px;
+      flex-shrink: 0;
     }
 
     #ntp-effect-canvas {
@@ -91,43 +116,34 @@
       gap: 14px;
     }
     .brand-logo img {
-      width: 56px;
-      height: 56px;
+      width: 54px;
+      height: 54px;
       border-radius: 14px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
     }
     .brand-logo span.brand-title {
-      font-size: 40px;
+      font-size: 38px;
       font-weight: 600;
-      letter-spacing: -0.025em;
+      letter-spacing: -0.028em;
       color: var(--ntp-text);
-    }
-    .brand-badge {
-      display: none;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-    }
-    .brand-badge.visible {
-      display: inline-flex;
-      align-items: center;
     }
 
     .search-box {
       width: min(561px, calc(100vw - 40px));
       height: 46px;
       border-radius: 24px;
-      background: #ffffff;
-      box-shadow: 0 1px 6px 0 rgba(32, 33, 36, 0.28);
+      background: var(--ntp-search-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 1px 6px 0 rgba(32, 33, 36, 0.18);
+      border: 1px solid rgba(32, 33, 36, 0.08);
       display: flex;
       align-items: center;
       padding: 0 14px 0 18px;
       gap: 12px;
       transition: box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
     }
-    .search-icon { color: #5f6368; display: inline-flex; flex-shrink: 0; }
+    .search-icon { color: var(--ntp-text-muted); display: inline-flex; flex-shrink: 0; }
     .search-input {
       flex: 1;
       min-width: 0;
@@ -135,15 +151,15 @@
       border: none;
       outline: none;
       background: transparent;
-      color: #1f1f1f;
+      color: var(--ntp-text);
       font-family: inherit;
-      font-size: 15.5px;
+      font-size: 15px;
     }
-    .search-input::placeholder { color: #5f6368; }
+    .search-input::placeholder { color: var(--ntp-text-muted); }
     .engine-wrap {
-      border-left: 1px solid #e0e2e5;
+      border-left: 1px solid var(--ntp-bar-border);
       padding-left: 12px;
-      color: #444746;
+      color: var(--ntp-text-muted);
       font-size: 13px;
       font-weight: 500;
     }
@@ -158,14 +174,17 @@
     .tile {
       width: 112px;
       height: 112px;
-      border-radius: 6px;
+      border-radius: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 12px;
       color: var(--ntp-text);
+      cursor: pointer;
+      transition: background 0.16s ease;
     }
+    .tile:hover { background: var(--ntp-tile-hover); }
     .tile-icon {
       width: 48px;
       height: 48px;
@@ -174,12 +193,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 600;
-      color: #444746;
+      color: var(--ntp-text-muted);
     }
     .tile-label {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--ntp-text);
     }
 
@@ -189,23 +208,32 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 20;
-      padding: 8px 18px;
+      padding: 7px 16px;
       border-radius: 999px;
-      background: rgba(32, 33, 36, 0.78);
-      color: #ffffff;
-      font-size: 13px;
-      backdrop-filter: blur(12px);
+      background: rgba(24, 25, 28, 0.76);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 12.5px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   </style>
 </head>
 <body>
   <div class="preview-bar" id="switcher">
-    <button data-effect="spring" class="active">春节 · 灯笼金箔</button>
-    <button data-effect="fireworks">跨年/国庆 · 礼花</button>
+    <button data-effect="fireworks" class="active">元旦/庆典 · 礼花</button>
+    <button data-effect="spring">春节 · 宫灯金箔</button>
     <button data-effect="lantern">元宵 · 孔明灯</button>
-    <button data-effect="midautumn">中秋 · 明月桂花</button>
-    <button data-effect="petal">春日 · 落英花瓣</button>
-    <button data-effect="none">默认无特效</button>
+    <button data-effect="midautumn">中秋 · 素月金桂</button>
+    <button data-effect="petal">春日 · 落樱</button>
+    <button data-effect="snow">冬日 · 细雪</button>
+    <button data-effect="confetti">庆典 · 彩纸</button>
+    <button data-effect="none">无特效</button>
+    <span class="bar-divider"></span>
+    <button id="mode-toggle" type="button" title="切换浅色/深色背景">深色模式</button>
   </div>
 
   <canvas id="ntp-effect-canvas"></canvas>
@@ -214,7 +242,6 @@
     <div class="brand-logo">
       <img src="assets/icon.png" alt="StealthBrowser">
       <span class="brand-title">StealthBrowser</span>
-      <span id="brand-badge" class="brand-badge"></span>
     </div>
 
     <form class="search-box" id="search-box" onsubmit="return false;">
@@ -243,414 +270,1113 @@
     const ctx = canvas.getContext('2d');
     const searchBox = document.getElementById('search-box');
     const searchInput = document.getElementById('search-input');
-    const badge = document.getElementById('brand-badge');
     const caption = document.getElementById('effect-caption');
+    const modeToggle = document.getElementById('mode-toggle');
+
+    let isDark = false;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const PRESETS = {
-      spring: {
-        badge: '2026 新春快乐',
-        badgeBg: '#fce8e6',
-        badgeColor: '#c5221f',
-        placeholder: '新春快乐，搜点什么…',
-        border: '1.5px solid rgba(217, 48, 37, 0.35)',
-        shadow: '0 4px 18px rgba(217, 48, 37, 0.14), 0 1px 4px rgba(244, 180, 0, 0.18)',
-        desc: 'effect: "spring" — 两侧极简红金灯笼轻柔摇曳 + 细碎金箔飘落 + 红金搜索框'
-      },
       fireworks: {
-        badge: '节日庆典',
-        badgeBg: '#fef7e0',
-        badgeColor: '#b06000',
-        placeholder: '喜迎佳节，搜索或输入网址',
-        border: '1.5px solid rgba(234, 67, 53, 0.28)',
-        shadow: '0 4px 18px rgba(251, 188, 4, 0.18), 0 1px 6px rgba(32, 33, 36, 0.14)',
-        desc: 'effect: "fireworks" — 左右留白区定时绽放柔光烟花（自动避开中间搜索区）'
+        placeholder: '2027 新年快乐，搜索或输入网址',
+        lightBorder: '1px solid rgba(206, 146, 56, 0.28)',
+        lightShadow: '0 4px 20px rgba(206, 146, 56, 0.12), 0 1px 4px rgba(32, 33, 36, 0.08)',
+        darkBorder: '1px solid rgba(235, 190, 108, 0.28)',
+        darkShadow: '0 6px 24px rgba(235, 180, 80, 0.14), 0 1px 6px rgba(0, 0, 0, 0.35)',
+        desc: 'fireworks — 升空曳光 + 垂柳/菊花礼花与余烬闪烁（点击空白处可手动燃放）'
+      },
+      spring: {
+        placeholder: '新春快乐，搜点什么…',
+        lightBorder: '1px solid rgba(196, 52, 42, 0.24)',
+        lightShadow: '0 4px 20px rgba(196, 52, 42, 0.09), 0 1px 4px rgba(32, 33, 36, 0.08)',
+        darkBorder: '1px solid rgba(232, 92, 74, 0.32)',
+        darkShadow: '0 6px 24px rgba(210, 56, 42, 0.18), 0 1px 6px rgba(0, 0, 0, 0.35)',
+        desc: 'spring — 宋制弧骨宫灯、分段垂坠丝穗与 3D 翻光金箔'
       },
       lantern: {
-        badge: '元宵喜乐',
-        badgeBg: '#fef3e6',
-        badgeColor: '#c25e00',
-        placeholder: '元宵佳节，搜点什么…',
-        border: '1.5px solid rgba(242, 153, 0, 0.35)',
-        shadow: '0 4px 18px rgba(242, 153, 0, 0.16), 0 1px 6px rgba(32, 33, 36, 0.12)',
-        desc: 'effect: "lantern" — 暖橙柔光孔明灯从底部缓缓升空，带微风摇曳与呼吸灯火'
+        placeholder: '元宵喜乐，搜点什么…',
+        lightBorder: '1px solid rgba(214, 134, 42, 0.26)',
+        lightShadow: '0 4px 20px rgba(214, 134, 42, 0.10), 0 1px 4px rgba(32, 33, 36, 0.08)',
+        darkBorder: '1px solid rgba(242, 168, 72, 0.3)',
+        darkShadow: '0 6px 24px rgba(242, 153, 36, 0.18), 0 1px 6px rgba(0, 0, 0, 0.35)',
+        desc: 'lantern — 三层景深孔明灯、宣纸透光渐变、呼吸烛芯与微弱余火'
       },
       midautumn: {
-        badge: '中秋团圆',
-        badgeBg: '#fef7e0',
-        badgeColor: '#8d5b00',
         placeholder: '但愿人长久，搜索或输入网址',
-        border: '1.5px solid rgba(214, 165, 65, 0.4)',
-        shadow: '0 4px 18px rgba(214, 165, 65, 0.16), 0 1px 6px rgba(32, 33, 36, 0.12)',
-        desc: 'effect: "midautumn" — 右上角温润淡金明月与轻云 + 细碎桂花瓣随微风斜飘'
+        lightBorder: '1px solid rgba(198, 158, 76, 0.28)',
+        lightShadow: '0 4px 20px rgba(198, 158, 76, 0.11), 0 1px 4px rgba(32, 33, 36, 0.08)',
+        darkBorder: '1px solid rgba(236, 202, 120, 0.28)',
+        darkShadow: '0 6px 24px rgba(236, 198, 108, 0.14), 0 1px 6px rgba(0, 0, 0, 0.35)',
+        desc: 'midautumn — 肌理素月、流云薄雾遮映与四瓣金桂斜飘'
       },
       petal: {
-        badge: '春日限定',
-        badgeBg: '#fce8f0',
-        badgeColor: '#b8326a',
         placeholder: '春风十里，搜索或输入网址',
-        border: '1.5px solid rgba(236, 134, 174, 0.38)',
-        shadow: '0 4px 18px rgba(236, 134, 174, 0.15), 0 1px 6px rgba(32, 33, 36, 0.12)',
-        desc: 'effect: "petal" — 柔和粉白花瓣随风翻转飘落，清新雅致'
+        lightBorder: '1px solid rgba(216, 136, 162, 0.26)',
+        lightShadow: '0 4px 20px rgba(216, 136, 162, 0.10), 0 1px 4px rgba(32, 33, 36, 0.08)',
+        darkBorder: '1px solid rgba(236, 158, 184, 0.28)',
+        darkShadow: '0 6px 24px rgba(226, 138, 168, 0.15), 0 1px 6px rgba(0, 0, 0, 0.35)',
+        desc: 'petal — 缺口樱瓣贝塞尔轮廓、三轴翻转与景深微风涡流'
+      },
+      snow: {
+        placeholder: '瑞雪迎冬，搜索或输入网址',
+        lightBorder: '1px solid rgba(126, 162, 198, 0.28)',
+        lightShadow: '0 4px 18px rgba(126, 162, 198, 0.10), 0 1px 4px rgba(32, 33, 36, 0.08)',
+        darkBorder: '1px solid rgba(176, 208, 236, 0.26)',
+        darkShadow: '0 6px 22px rgba(140, 180, 220, 0.14), 0 1px 6px rgba(0, 0, 0, 0.35)',
+        desc: 'snow — 远景柔焦雪点 + 近景六瓣冰晶，随气流轻旋飘落'
+      },
+      confetti: {
+        placeholder: '喜迎佳节，搜索或输入网址',
+        lightBorder: '1px solid rgba(180, 140, 96, 0.24)',
+        lightShadow: '0 4px 18px rgba(180, 140, 96, 0.10), 0 1px 4px rgba(32, 33, 36, 0.08)',
+        darkBorder: '1px solid rgba(215, 178, 128, 0.26)',
+        darkShadow: '0 6px 22px rgba(0, 0, 0, 0.38)',
+        desc: 'confetti — 低饱和哑光彩纸带，真实空气阻力与双面翻转高光'
       },
       none: {
-        badge: '',
         placeholder: '搜索或输入网址',
-        border: 'none',
-        shadow: '0 1px 6px 0 rgba(32, 33, 36, 0.28)',
-        desc: 'effect: "none" — 默认清爽界面，无特效'
+        lightBorder: '1px solid rgba(32, 33, 36, 0.08)',
+        lightShadow: '0 1px 6px 0 rgba(32, 33, 36, 0.18)',
+        darkBorder: '1px solid rgba(255, 255, 255, 0.1)',
+        darkShadow: '0 2px 10px rgba(0, 0, 0, 0.36)',
+        desc: 'none — 默认极简界面，无特效'
       }
     };
 
-    let currentEffect = 'spring';
-    let rafId = 0;
+    const rand = (min, max) => min + Math.random() * (max - min);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    let currentEffect = 'fireworks';
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let time = 0;
+    let lastTs = performance.now();
+
+    // Shared state containers
     let items = [];
-    let bursts = [];
-    let frame = 0;
+    let rockets = [];
+    let sparks = [];
+    let flashes = [];
+    let embers = [];
+    let nextFireworkAt = 0;
+    let moonSprite = null;
 
     function resize() {
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener('resize', resize);
     resize();
 
-    function drawLanternTop(cx, topY, scale, sway) {
+    function applyPresetChrome() {
+      const p = PRESETS[currentEffect] || PRESETS.none;
+      searchInput.placeholder = p.placeholder;
+      searchBox.style.border = isDark ? p.darkBorder : p.lightBorder;
+      searchBox.style.boxShadow = isDark ? p.darkShadow : p.lightShadow;
+      caption.textContent = p.desc;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pre-rendered textured Moon sprite (offscreen, drawn once)
+    // -------------------------------------------------------------------------
+    function buildMoonSprite() {
+      const size = 220;
+      const off = document.createElement('canvas');
+      off.width = size;
+      off.height = size;
+      const g = off.getContext('2d');
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = 52;
+
+      // Soft outer moonlight halo
+      const halo = g.createRadialGradient(cx, cy, r * 0.8, cx, cy, size / 2);
+      halo.addColorStop(0, 'rgba(246, 206, 118, 0.24)');
+      halo.addColorStop(0.45, 'rgba(246, 206, 118, 0.08)');
+      halo.addColorStop(1, 'rgba(246, 206, 118, 0)');
+      g.fillStyle = halo;
+      g.beginPath();
+      g.arc(cx, cy, size / 2, 0, Math.PI * 2);
+      g.fill();
+
+      // Lunar disc
+      g.save();
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.clip();
+
+      const disc = g.createRadialGradient(cx - 16, cy - 16, 6, cx, cy, r * 1.15);
+      disc.addColorStop(0, '#fffdf4');
+      disc.addColorStop(0.58, '#fbe9b8');
+      disc.addColorStop(0.88, '#ecd08c');
+      disc.addColorStop(1, '#d8b468');
+      g.fillStyle = disc;
+      g.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+      // Subtle mare / lunar surface shading (soft organic watercolor blotches)
+      const maria = [
+        { x: -16, y: -12, rx: 19, ry: 13, rot: -0.35, a: 0.11 },
+        { x: 14, y: -8, rx: 15, ry: 11, rot: 0.4, a: 0.09 },
+        { x: 6, y: 15, rx: 22, ry: 14, rot: 0.2, a: 0.10 },
+        { x: -20, y: 14, rx: 13, ry: 9, rot: -0.5, a: 0.08 },
+        { x: 22, y: 6, rx: 10, ry: 8, rot: 0.6, a: 0.07 },
+      ];
+      for (const m of maria) {
+        g.save();
+        g.translate(cx + m.x, cy + m.y);
+        g.rotate(m.rot);
+        const mg = g.createRadialGradient(0, 0, 1, 0, 0, m.rx);
+        mg.addColorStop(0, `rgba(168, 134, 72, ${m.a})`);
+        mg.addColorStop(1, 'rgba(168, 134, 72, 0)');
+        g.fillStyle = mg;
+        g.scale(1, m.ry / m.rx);
+        g.beginPath();
+        g.arc(0, 0, m.rx, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+
+      // Subtle inner rim sheen
+      const rim = g.createRadialGradient(cx, cy, r * 0.78, cx, cy, r);
+      rim.addColorStop(0, 'rgba(255,255,255,0)');
+      rim.addColorStop(1, 'rgba(255,250,232,0.45)');
+      g.fillStyle = rim;
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill();
+
+      g.restore();
+      return off;
+    }
+    moonSprite = buildMoonSprite();
+
+    // -------------------------------------------------------------------------
+    // 1. FIREWORKS — Ballistic launch, tapered silk trails, willow & crackle
+    // -------------------------------------------------------------------------
+    const FIREWORK_PALETTES_LIGHT = [
+      { core: '#fff4d6', primary: ['#d48a1c', '#e6a536', '#c26d18'], accent: '#d94c3d' }, // Champagne Gold + Vermilion
+      { core: '#ffeae6', primary: ['#d64c42', '#e07a5f', '#d49a38'], accent: '#c93b52' }, // Coral + Rose Gold
+      { core: '#fff0d9', primary: ['#c87f24', '#d86c52', '#a85d7c'], accent: '#e0a93e' }, // Warm Sunset Gold
+    ];
+    const FIREWORK_PALETTES_DARK = [
+      { core: '#ffffff', primary: ['#ffd97d', '#ffb347', '#ffe8a3'], accent: '#ff7b6b' },
+      { core: '#fff5f2', primary: ['#ff8a7a', '#ffd180', '#ff6e7f'], accent: '#fff0b8' },
+      { core: '#f0f7ff', primary: ['#9cc5ff', '#ffd984', '#c5a8ff'], accent: '#ffffff' },
+    ];
+
+    function launchFirework(targetX, targetY) {
+      const marginLeft = Math.max(80, W * 0.08);
+      const safeLeftMax = Math.max(marginLeft + 40, W * 0.27);
+      const safeRightMin = Math.min(W - 120, W * 0.73);
+      const marginRight = Math.min(W - 80, W * 0.92);
+
+      let tx = targetX;
+      let ty = targetY;
+      if (tx == null) {
+        const leftSide = Math.random() < 0.5;
+        tx = leftSide ? rand(marginLeft, safeLeftMax) : rand(safeRightMin, marginRight);
+        ty = rand(H * 0.14, H * 0.42);
+      }
+
+      const startX = tx + rand(-42, 42);
+      const startY = H + 12;
+      const travelTime = rand(0.62, 0.85);
+      const palettes = isDark ? FIREWORK_PALETTES_DARK : FIREWORK_PALETTES_LIGHT;
+      const palette = palettes[Math.floor(Math.random() * palettes.length)];
+      const kind = Math.random() < 0.52 ? 'willow' : (Math.random() < 0.65 ? 'chrysanthemum' : 'ring');
+
+      rockets.push({
+        x: startX,
+        y: startY,
+        sx: startX,
+        sy: startY,
+        tx,
+        ty,
+        age: 0,
+        dur: travelTime,
+        trail: [],
+        palette,
+        kind,
+        wobblePhase: rand(0, Math.PI * 2),
+      });
+    }
+
+    function explodeFirework(x, y, palette, kind) {
+      flashes.push({ x, y, age: 0, dur: 0.28, r: rand(44, 68), color: palette.primary[0] });
+
+      const count = kind === 'ring' ? 38 : (kind === 'willow' ? 46 : 54);
+      const baseSpeed = kind === 'willow' ? rand(115, 165) : rand(130, 190);
+
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + rand(-0.07, 0.07);
+        const speedFactor = kind === 'ring'
+          ? rand(0.92, 1.06)
+          : (kind === 'willow' ? rand(0.45, 1.08) : rand(0.35, 1.05));
+        const speed = baseSpeed * speedFactor;
+        const color = Math.random() < 0.18
+          ? palette.accent
+          : palette.primary[i % palette.primary.length];
+
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          drag: kind === 'willow' ? 0.942 : 0.954,
+          gravity: kind === 'willow' ? 92 : 66,
+          life: 0,
+          maxLife: kind === 'willow' ? rand(1.45, 2.05) : rand(0.95, 1.45),
+          size: kind === 'willow' ? rand(1.3, 2.0) : rand(1.4, 2.3),
+          color,
+          core: palette.core,
+          trail: [{ x, y }],
+          maxTrail: kind === 'willow' ? 12 : 8,
+          twinkle: Math.random() < 0.65,
+          twinkleFreq: rand(16, 28),
+          twinklePhase: rand(0, Math.PI * 2),
+        });
+      }
+
+      // Inner delicate pistachio/core burst
+      const innerCount = 16;
+      for (let i = 0; i < innerCount; i++) {
+        const ang = (Math.PI * 2 * i) / innerCount + rand(-0.12, 0.12);
+        const speed = baseSpeed * rand(0.24, 0.44);
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          drag: 0.935,
+          gravity: 48,
+          life: 0,
+          maxLife: rand(0.65, 1.0),
+          size: rand(1.0, 1.6),
+          color: palette.accent,
+          core: palette.core,
+          trail: [{ x, y }],
+          maxTrail: 5,
+          twinkle: true,
+          twinkleFreq: rand(22, 34),
+          twinklePhase: rand(0, Math.PI * 2),
+        });
+      }
+    }
+
+    function updateAndDrawFireworks(dt) {
+      if (time >= nextFireworkAt && rockets.length < 3) {
+        launchFirework();
+        nextFireworkAt = time + rand(1.5, 2.6);
+      }
+
+      // Ambient warm flashes
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const f = flashes[i];
+        f.age += dt;
+        const t = f.age / f.dur;
+        if (t >= 1) { flashes.splice(i, 1); continue; }
+        const alpha = (1 - t) * (1 - t) * (isDark ? 0.34 : 0.22);
+        const radius = f.r * (0.4 + t * 0.85);
+        const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, radius);
+        grad.addColorStop(0, f.color);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Rising rockets (smooth ease-out cubic trajectory)
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.age += dt;
+        const u = clamp(r.age / r.dur, 0, 1);
+        const ease = 1 - Math.pow(1 - u, 3);
+        const wobble = Math.sin(u * Math.PI * 3 + r.wobblePhase) * (1 - u) * 5;
+        r.x = r.sx + (r.tx - r.sx) * ease + wobble;
+        r.y = r.sy + (r.ty - r.sy) * ease;
+        r.trail.push({ x: r.x, y: r.y });
+        if (r.trail.length > 10) r.trail.shift();
+
+        // Draw delicate rising silk streak
+        for (let j = 1; j < r.trail.length; j++) {
+          const p0 = r.trail[j - 1];
+          const p1 = r.trail[j];
+          const frac = j / r.trail.length;
+          ctx.strokeStyle = r.palette.primary[0];
+          ctx.globalAlpha = frac * (isDark ? 0.72 : 0.52);
+          ctx.lineWidth = frac * 1.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        if (u >= 1) {
+          explodeFirework(r.tx, r.ty, r.palette, r.kind);
+          rockets.splice(i, 1);
+        }
+      }
+
+      // Burst sparks with velocity-stretched tapered trails
+      const stepFactor = dt * 60;
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.life += dt;
+        if (s.life >= s.maxLife) { sparks.splice(i, 1); continue; }
+
+        const dragPow = Math.pow(s.drag, stepFactor);
+        s.vx *= dragPow;
+        s.vy = s.vy * dragPow + s.gravity * dt;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+
+        s.trail.push({ x: s.x, y: s.y });
+        if (s.trail.length > s.maxTrail) s.trail.shift();
+
+        const prog = s.life / s.maxLife;
+        let alpha = prog < 0.12 ? prog / 0.12 : Math.pow(1 - (prog - 0.12) / 0.88, 1.55);
+        if (s.twinkle && prog > 0.42) {
+          alpha *= 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * s.twinkleFreq + s.twinklePhase));
+        }
+
+        // Tapered stroke along trail
+        if (s.trail.length > 1) {
+          for (let j = 1; j < s.trail.length; j++) {
+            const p0 = s.trail[j - 1];
+            const p1 = s.trail[j];
+            const frac = j / s.trail.length;
+            ctx.strokeStyle = s.color;
+            ctx.globalAlpha = alpha * frac * (isDark ? 0.82 : 0.72);
+            ctx.lineWidth = Math.max(0.4, s.size * frac * 0.95);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+        }
+
+        // Luminous spark head
+        ctx.globalAlpha = alpha * (isDark ? 0.95 : 0.88);
+        ctx.fillStyle = prog < 0.28 ? s.core : s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size * (0.65 + (1 - prog) * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. SPRING — Refined Palace Lanterns with silk tassels + 3D gold leaf
+    // -------------------------------------------------------------------------
+    function drawPalaceLantern(cx, topY, scale, phase) {
+      const sway = Math.sin(time * 1.15 + phase) * 0.042 + Math.sin(time * 0.55 + phase * 1.7) * 0.015;
+      const tasselLag = Math.sin(time * 1.15 + phase - 0.85) * 0.095;
+      const breathe = 0.92 + Math.sin(time * 2.1 + phase) * 0.08;
+
       ctx.save();
       ctx.translate(cx, topY);
       ctx.rotate(sway);
-      // Hanging cord
-      ctx.strokeStyle = 'rgba(198, 40, 40, 0.55)';
-      ctx.lineWidth = 1.6;
+
+      const cordLen = 30 * scale;
+      const bodyTop = cordLen + 5 * scale;
+      const bodyH = 54 * scale;
+      const bodyW = 30 * scale;
+      const bodyMidY = bodyTop + bodyH * 0.5;
+
+      // Fine braided gold-crimson cord
+      ctx.strokeStyle = isDark ? 'rgba(225, 168, 76, 0.55)' : 'rgba(168, 42, 34, 0.42)';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, 26 * scale);
+      ctx.moveTo(0, -6);
+      ctx.lineTo(0, cordLen);
       ctx.stroke();
 
-      // Soft warm glow behind lantern
-      const glow = ctx.createRadialGradient(0, 56 * scale, 6, 0, 56 * scale, 68 * scale);
-      glow.addColorStop(0, 'rgba(234, 67, 53, 0.20)');
-      glow.addColorStop(1, 'rgba(234, 67, 53, 0)');
-      ctx.fillStyle = glow;
+      // Whisper-soft ambient warm halo
+      const halo = ctx.createRadialGradient(0, bodyMidY, 4 * scale, 0, bodyMidY, 82 * scale);
+      halo.addColorStop(0, isDark ? `rgba(255, 128, 72, ${0.22 * breathe})` : `rgba(218, 62, 46, ${0.12 * breathe})`);
+      halo.addColorStop(0.55, isDark ? 'rgba(255, 164, 72, 0.06)' : 'rgba(240, 150, 62, 0.04)');
+      halo.addColorStop(1, 'rgba(218, 62, 46, 0)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(0, 56 * scale, 68 * scale, 0, Math.PI * 2);
+      ctx.arc(0, bodyMidY, 82 * scale, 0, Math.PI * 2);
       ctx.fill();
 
-      // Lantern body
-      const bodyGrad = ctx.createRadialGradient(-8 * scale, 48 * scale, 4, 0, 56 * scale, 34 * scale);
-      bodyGrad.addColorStop(0, '#ff6b57');
-      bodyGrad.addColorStop(0.65, '#d93025');
-      bodyGrad.addColorStop(1, '#a50e0e');
+      // Sculpted lantern silk silhouette (slightly elongated oval with gentle pinch at caps)
+      ctx.beginPath();
+      ctx.moveTo(-11 * scale, bodyTop);
+      ctx.bezierCurveTo(-bodyW * 1.18, bodyTop + 6 * scale, -bodyW * 1.18, bodyTop + bodyH - 6 * scale, -10 * scale, bodyTop + bodyH);
+      ctx.lineTo(10 * scale, bodyTop + bodyH);
+      ctx.bezierCurveTo(bodyW * 1.18, bodyTop + bodyH - 6 * scale, bodyW * 1.18, bodyTop + 6 * scale, 11 * scale, bodyTop);
+      ctx.closePath();
+
+      const bodyGrad = ctx.createRadialGradient(-4 * scale, bodyMidY - 4 * scale, 3 * scale, 0, bodyMidY, bodyW * 1.35);
+      bodyGrad.addColorStop(0, '#ff8e66');
+      bodyGrad.addColorStop(0.32, '#e04232');
+      bodyGrad.addColorStop(0.76, '#b8211b');
+      bodyGrad.addColorStop(1, '#841312');
       ctx.fillStyle = bodyGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, 56 * scale, 30 * scale, 24 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle gold ribs
-      ctx.strokeStyle = 'rgba(251, 188, 4, 0.45)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.ellipse(0, 56 * scale, 15 * scale, 24 * scale, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      // Inner warm candle core
+      const inner = ctx.createRadialGradient(0, bodyMidY, 1, 0, bodyMidY, bodyW * 0.72);
+      inner.addColorStop(0, `rgba(255, 232, 168, ${0.42 * breathe})`);
+      inner.addColorStop(1, 'rgba(255, 210, 120, 0)');
+      ctx.fillStyle = inner;
+      ctx.fill();
 
-      // Gold caps
-      ctx.fillStyle = '#f9ab00';
-      ctx.fillRect(-11 * scale, 29 * scale, 22 * scale, 5 * scale);
-      ctx.fillRect(-10 * scale, 78 * scale, 20 * scale, 4.5 * scale);
+      // Delicate curved gold bamboo ribs
+      ctx.strokeStyle = 'rgba(246, 200, 102, 0.34)';
+      ctx.lineWidth = 0.85 * scale;
+      for (const ribFactor of [0.36, 0.74]) {
+        const rw = bodyW * ribFactor;
+        ctx.beginPath();
+        ctx.moveTo(-5 * ribFactor * scale, bodyTop);
+        ctx.bezierCurveTo(-rw * 1.15, bodyTop + 8 * scale, -rw * 1.15, bodyTop + bodyH - 8 * scale, -5 * ribFactor * scale, bodyTop + bodyH);
+        ctx.stroke();
 
-      // Gold tassel
-      ctx.strokeStyle = '#d93025';
-      ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(5 * ribFactor * scale, bodyTop);
+        ctx.bezierCurveTo(rw * 1.15, bodyTop + 8 * scale, rw * 1.15, bodyTop + bodyH - 8 * scale, 5 * ribFactor * scale, bodyTop + bodyH);
+        ctx.stroke();
+      }
+
+      // Lacquered antique-gold caps
+      const capGrad = ctx.createLinearGradient(-13 * scale, 0, 13 * scale, 0);
+      capGrad.addColorStop(0, '#9c6c1e');
+      capGrad.addColorStop(0.45, '#f0c665');
+      capGrad.addColorStop(1, '#8e5e16');
+      ctx.fillStyle = capGrad;
       ctx.beginPath();
-      ctx.moveTo(0, 82.5 * scale);
-      ctx.lineTo(0, 108 * scale);
-      ctx.stroke();
-      ctx.fillStyle = '#f9ab00';
+      ctx.roundRect(-12 * scale, bodyTop - 3.5 * scale, 24 * scale, 4.5 * scale, 2 * scale);
+      ctx.roundRect(-11 * scale, bodyTop + bodyH - 1 * scale, 22 * scale, 4.5 * scale, 2 * scale);
+      ctx.fill();
+
+      // Articulated hanging silk tassel with secondary pendulum phase lag
+      ctx.save();
+      ctx.translate(0, bodyTop + bodyH + 3.5 * scale);
+      ctx.rotate(tasselLag);
+
+      // Jade/gold knot bead
+      ctx.fillStyle = '#e6b852';
       ctx.beginPath();
-      ctx.arc(0, 88 * scale, 3 * scale, 0, Math.PI * 2);
+      ctx.arc(0, 5 * scale, 2.8 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Multi-strand silk fringe curving naturally
+      const strands = [-2.2, -1.1, 0, 1.1, 2.2];
+      for (const offset of strands) {
+        const len = (24 + (2.5 - Math.abs(offset)) * 2.4) * scale;
+        ctx.strokeStyle = Math.abs(offset) < 0.5 ? 'rgba(222, 68, 52, 0.85)' : 'rgba(190, 36, 30, 0.55)';
+        ctx.lineWidth = 0.9 * scale;
+        ctx.beginPath();
+        ctx.moveTo(offset * 0.5 * scale, 7.5 * scale);
+        ctx.quadraticCurveTo(
+          offset * 1.1 * scale + tasselLag * 22 * scale,
+          7.5 * scale + len * 0.55,
+          offset * 1.6 * scale + tasselLag * 36 * scale,
+          7.5 * scale + len
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function updateAndDrawSpring(dt) {
+      // Subtle top-corner warm silk atmosphere wash
+      const cornerGradL = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.min(W, H) * 0.45);
+      cornerGradL.addColorStop(0, isDark ? 'rgba(198, 42, 32, 0.12)' : 'rgba(218, 62, 46, 0.045)');
+      cornerGradL.addColorStop(1, 'rgba(218, 62, 46, 0)');
+      ctx.fillStyle = cornerGradL;
+      ctx.fillRect(0, 0, W * 0.5, H * 0.5);
+
+      const cornerGradR = ctx.createRadialGradient(W, 0, 0, W, 0, Math.min(W, H) * 0.45);
+      cornerGradR.addColorStop(0, isDark ? 'rgba(198, 42, 32, 0.12)' : 'rgba(218, 62, 46, 0.045)');
+      cornerGradR.addColorStop(1, 'rgba(218, 62, 46, 0)');
+      ctx.fillStyle = cornerGradR;
+      ctx.fillRect(W * 0.5, 0, W * 0.5, H * 0.5);
+
+      // Asymmetric balanced pair of palace lanterns on left & right margins
+      drawPalaceLantern(Math.max(76, W * 0.075), 0, 0.96, 0.2);
+      drawPalaceLantern(Math.max(154, W * 0.142), -14, 0.68, 1.8);
+      drawPalaceLantern(Math.min(W - 76, W * 0.925), 0, 0.96, 2.7);
+      drawPalaceLantern(Math.min(W - 154, W * 0.858), -14, 0.68, 4.1);
+
+      // 3D tumbling metallic gold-leaf flakes with angle-dependent specular glint
+      for (const p of items) {
+        const gust = Math.sin(time * 0.7 + p.phase) * 14 * p.depth;
+        p.x += (p.vx + gust) * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vrot * dt;
+        p.tilt += p.vtilt * dt;
+
+        if (p.y > H + 18) { p.y = -18; p.x = rand(0, W); }
+        if (p.x < -20) p.x = W + 20;
+        if (p.x > W + 20) p.x = -20;
+
+        const tiltCos = Math.cos(p.tilt);
+        const glint = Math.pow(Math.abs(Math.sin(p.tilt)), 4);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(1, Math.max(0.18, Math.abs(tiltCos)));
+
+        const alpha = p.alpha * (0.55 + 0.45 * glint);
+        if (p.isRed) {
+          ctx.fillStyle = `rgba(202, 46, 38, ${alpha * 0.75})`;
+        } else {
+          const r = Math.round(218 + 37 * glint);
+          const g = Math.round(166 + 68 * glint);
+          const b = Math.round(52 + 120 * glint);
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        // Irregular organic gold-foil polygon instead of harsh rectangle
+        ctx.beginPath();
+        ctx.moveTo(-p.w * 0.5, -p.h * 0.35);
+        ctx.lineTo(p.w * 0.42, -p.h * 0.5);
+        ctx.lineTo(p.w * 0.52, p.h * 0.38);
+        ctx.lineTo(-p.w * 0.38, p.h * 0.48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. LANTERN — Layered Depth-of-Field Kongming Sky Lanterns + Rising Embers
+    // -------------------------------------------------------------------------
+    function updateAndDrawLanterns(dt) {
+      // Draw far-to-near for proper depth layering
+      for (const l of items) {
+        const breeze = Math.sin(time * 0.55 + l.phase) * 10 * l.depth + Math.sin(time * 1.3 + l.phase * 2) * 3;
+        l.x += breeze * dt;
+        l.y += l.vy * dt;
+        if (l.y < -90) {
+          l.y = H + rand(40, 110);
+          const leftSide = Math.random() < 0.5;
+          l.x = leftSide ? rand(W * 0.04, W * 0.28) : rand(W * 0.72, W * 0.96);
+        }
+
+        const flicker = 0.88 + 0.12 * Math.sin(time * 5.2 + l.phase) * Math.cos(time * 2.7 + l.phase);
+        const s = l.scale;
+        const tilt = Math.sin(time * 0.8 + l.phase) * 0.045;
+
+        ctx.save();
+        ctx.translate(l.x, l.y);
+        ctx.rotate(tilt);
+
+        // Far lanterns: soft luminous warm bokeh
+        if (l.depth < 0.42) {
+          const r = 16 * s;
+          const bokeh = ctx.createRadialGradient(0, 0, 1, 0, 0, r);
+          bokeh.addColorStop(0, `rgba(255, 212, 128, ${0.42 * l.alpha * flicker})`);
+          bokeh.addColorStop(0.5, `rgba(242, 148, 48, ${0.18 * l.alpha})`);
+          bokeh.addColorStop(1, 'rgba(242, 148, 48, 0)');
+          ctx.fillStyle = bokeh;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
+
+        // Soft warm sky glow
+        const glowR = 52 * s;
+        const glow = ctx.createRadialGradient(0, 6 * s, 2, 0, 6 * s, glowR);
+        glow.addColorStop(0, `rgba(255, 196, 86, ${(isDark ? 0.32 : 0.22) * l.alpha * flicker})`);
+        glow.addColorStop(0.5, `rgba(240, 132, 36, ${(isDark ? 0.10 : 0.06) * l.alpha})`);
+        glow.addColorStop(1, 'rgba(240, 132, 36, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 6 * s, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sculpted rice-paper lantern dome (narrower bottom, soft shoulder)
+        ctx.globalAlpha = l.alpha;
+        ctx.beginPath();
+        ctx.moveTo(-10 * s, 18 * s);
+        ctx.bezierCurveTo(-18 * s, 4 * s, -20 * s, -14 * s, -11 * s, -22 * s);
+        ctx.quadraticCurveTo(0, -28 * s, 11 * s, -22 * s);
+        ctx.bezierCurveTo(20 * s, -14 * s, 18 * s, 4 * s, 10 * s, 18 * s);
+        ctx.closePath();
+
+        // Subsurface-scattering gradient (bright candle base fading to warm parchment top)
+        const paper = ctx.createRadialGradient(0, 11 * s, 2 * s, 0, -4 * s, 34 * s);
+        paper.addColorStop(0, '#fffaf0');
+        paper.addColorStop(0.28, '#ffd27d');
+        paper.addColorStop(0.68, '#e88b2e');
+        paper.addColorStop(1, '#b84c18');
+        ctx.fillStyle = paper;
+        ctx.fill();
+
+        // Subtle bamboo frame ribs
+        ctx.strokeStyle = 'rgba(130, 48, 12, 0.22)';
+        ctx.lineWidth = 0.75 * s;
+        ctx.beginPath();
+        ctx.moveTo(-5 * s, 18 * s);
+        ctx.bezierCurveTo(-9 * s, 2 * s, -9 * s, -14 * s, -4 * s, -24 * s);
+        ctx.moveTo(5 * s, 18 * s);
+        ctx.bezierCurveTo(9 * s, 2 * s, 9 * s, -14 * s, 4 * s, -24 * s);
+        ctx.stroke();
+
+        // Bottom bamboo rim ellipse & incandescent flame core
+        ctx.fillStyle = 'rgba(120, 46, 14, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(0, 18 * s, 9.6 * s, 2.3 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255, 250, 232, ${0.95 * flicker})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 15.5 * s, 3.2 * s * flicker, 4.2 * s * flicker, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Gentle rising warm embers
+      for (const e of embers) {
+        e.y += e.vy * dt;
+        e.x += Math.sin(time * 1.4 + e.phase) * 8 * dt;
+        if (e.y < -10) { e.y = H + 10; e.x = rand(0, W); }
+        const a = e.alpha * (0.55 + 0.45 * Math.sin(time * 3.5 + e.phase));
+        ctx.fillStyle = `rgba(245, 168, 56, ${a})`;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. MID-AUTUMN — Textured Moon, Layered Mist Clouds & 4-Petal Osmanthus
+    // -------------------------------------------------------------------------
+    function drawMistBand(cx, cy, w, h, alpha) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1, h / w);
+      const grad = ctx.createRadialGradient(0, 0, w * 0.08, 0, 0, w * 0.5);
+      const base = isDark ? '28, 29, 32' : '255, 255, 255';
+      grad.addColorStop(0, `rgba(${base}, ${alpha})`);
+      grad.addColorStop(0.55, `rgba(${base}, ${alpha * 0.55})`);
+      grad.addColorStop(1, `rgba(${base}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
-    function spawnFirework() {
-      const W = window.innerWidth;
-      const H = window.innerHeight;
-      // Keep bursts in left or right clean margins (never blocking center search)
-      const leftSide = Math.random() < 0.5;
-      const x = leftSide ? (W * 0.08 + Math.random() * W * 0.20) : (W * 0.72 + Math.random() * W * 0.20);
-      const y = H * 0.18 + Math.random() * H * 0.36;
-      const palettes = [
-        ['#ea4335', '#fbbc04', '#ff8a65'],
-        ['#fbbc04', '#ffe082', '#f29900'],
-        ['#4285f4', '#8ab4f8', '#fbbc04'],
-      ];
-      const pal = palettes[Math.floor(Math.random() * palettes.length)];
-      const sparks = [];
-      const count = 26;
-      for (let i = 0; i < count; i++) {
-        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
-        const speed = 1.4 + Math.random() * 2.1;
-        sparks.push({
-          x, y,
-          vx: Math.cos(ang) * speed,
-          vy: Math.sin(ang) * speed,
-          color: pal[i % pal.length],
-          alpha: 1,
-          r: 2 + Math.random() * 1.8,
-        });
+    function drawOsmanthusBlossom(x, y, size, rot, tilt, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(1, 0.45 + 0.55 * Math.abs(Math.cos(tilt)));
+
+      ctx.fillStyle = `rgba(224, 168, 46, ${alpha})`;
+      for (let k = 0; k < 4; k++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath();
+        ctx.ellipse(size * 0.72, 0, size * 0.65, size * 0.38, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
-      bursts.push(sparks);
+      // Tiny warm stamen center
+      ctx.fillStyle = `rgba(196, 118, 24, ${alpha * 0.85})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
+    function updateAndDrawMidAutumn(dt) {
+      const mx = W - Math.min(165, W * 0.14);
+      const my = 128;
+
+      // Draw pre-rendered textured Moon
+      ctx.save();
+      ctx.globalAlpha = isDark ? 0.96 : 0.92;
+      ctx.drawImage(moonSprite, mx - 110, my - 110, 220, 220);
+      ctx.restore();
+
+      // Layered parallax mist drifting gracefully across lower moon edge
+      const drift1 = Math.sin(time * 0.22) * 26;
+      const drift2 = Math.cos(time * 0.16 + 1.1) * 34;
+      drawMistBand(mx - 22 + drift1, my + 34, 175, 36, isDark ? 0.76 : 0.84);
+      drawMistBand(mx + 26 + drift2, my + 44, 150, 28, isDark ? 0.65 : 0.76);
+      drawMistBand(mx - 62 - drift2 * 0.5, my + 20, 120, 24, isDark ? 0.45 : 0.55);
+
+      // Drifting 4-petal osmanthus blossoms & golden pollen motes
+      for (const p of items) {
+        const gust = Math.sin(time * 0.65 + p.phase) * 12;
+        p.x += (p.vx + gust * 0.4) * dt;
+        p.y += (p.vy + Math.cos(time * 0.9 + p.phase) * 5) * dt;
+        p.rot += p.vrot * dt;
+        p.tilt += p.vtilt * dt;
+
+        if (p.y > H + 16 || p.x < -16) {
+          p.x = rand(W * 0.15, W * 1.18);
+          p.y = rand(-30, -8);
+        }
+
+        if (p.isMote) {
+          ctx.fillStyle = `rgba(228, 178, 62, ${p.alpha * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          drawOsmanthusBlossom(p.x, p.y, p.size, p.rot, p.tilt, p.alpha);
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. PETAL — Botanical Notched Sakura Petals with 3-Axis Flutter
+    // -------------------------------------------------------------------------
+    function drawSakuraPetal(x, y, size, rot, pitch, yaw, alpha, tint) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(
+        0.52 + 0.48 * Math.abs(Math.cos(yaw)),
+        0.42 + 0.58 * Math.abs(Math.cos(pitch))
+      );
+
+      // Authentic sakura petal silhouette with delicate apical notch
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.85);
+      ctx.bezierCurveTo(-size * 0.72, size * 0.45, -size * 0.78, -size * 0.45, -size * 0.24, -size * 0.85);
+      ctx.lineTo(0, -size * 0.56); // signature sakura notch
+      ctx.lineTo(size * 0.24, -size * 0.85);
+      ctx.bezierCurveTo(size * 0.78, -size * 0.45, size * 0.72, size * 0.45, 0, size * 0.85);
+      ctx.closePath();
+
+      const grad = ctx.createLinearGradient(0, size * 0.85, 0, -size * 0.85);
+      grad.addColorStop(0, `rgba(${tint.base}, ${alpha * 0.92})`);
+      grad.addColorStop(0.65, `rgba(${tint.mid}, ${alpha * 0.78})`);
+      grad.addColorStop(1, `rgba(${tint.tip}, ${alpha * 0.62})`);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function updateAndDrawPetals(dt) {
+      const windWave = Math.sin(time * 0.42) * 18 + Math.sin(time * 1.1) * 6;
+      for (const p of items) {
+        p.x += (p.vx + windWave * p.depth) * dt;
+        p.y += (p.vy + Math.sin(time * 1.2 + p.phase) * 8) * dt;
+        p.rot += p.vrot * dt;
+        p.pitch += p.vpitch * dt;
+        p.yaw += p.vyaw * dt;
+
+        if (p.y > H + 22) { p.y = -22; p.x = rand(-W * 0.15, W * 0.95); }
+        if (p.x > W + 24) { p.x = -22; }
+        if (p.x < -30) { p.x = W + 20; }
+
+        drawSakuraPetal(p.x, p.y, p.size, p.rot, p.pitch, p.yaw, p.alpha, p.tint);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. SNOW — Far Soft Bokeh + Near Delicate 6-Branch Ice Crystals
+    // -------------------------------------------------------------------------
+    function drawSnowCrystal(x, y, r, rot, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.strokeStyle = isDark ? `rgba(225, 240, 255, ${alpha})` : `rgba(128, 164, 202, ${alpha})`;
+      ctx.lineWidth = Math.max(0.7, r * 0.15);
+      ctx.lineCap = 'round';
+      for (let k = 0; k < 6; k++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -r);
+        // Tiny side branches
+        ctx.moveTo(0, -r * 0.56);
+        ctx.lineTo(-r * 0.28, -r * 0.78);
+        ctx.moveTo(0, -r * 0.56);
+        ctx.lineTo(r * 0.28, -r * 0.78);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function updateAndDrawSnow(dt) {
+      const breeze = Math.sin(time * 0.35) * 14;
+      for (const p of items) {
+        p.x += (p.vx + breeze * p.depth + Math.sin(time * 1.1 + p.phase) * 9) * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vrot * dt;
+
+        if (p.y > H + 16) { p.y = -16; p.x = rand(0, W); }
+        if (p.x > W + 16) p.x = -16;
+        if (p.x < -16) p.x = W + 16;
+
+        if (p.crystal) {
+          drawSnowCrystal(p.x, p.y, p.r, p.rot, p.alpha);
+        } else {
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.8);
+          const col = isDark ? '228, 240, 255' : '142, 174, 208';
+          g.addColorStop(0, `rgba(${col}, ${p.alpha})`);
+          g.addColorStop(1, `rgba(${col}, 0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. CONFETTI — Editorial Muted-Metallic Paper Ribbons with 3D Flutter
+    // -------------------------------------------------------------------------
+    function updateAndDrawConfetti(dt) {
+      for (const p of items) {
+        p.x += (p.vx + Math.sin(time * 1.4 + p.phase) * 16) * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vrot * dt;
+        p.flip += p.vflip * dt;
+
+        if (p.y > H + 18) { p.y = -18; p.x = rand(0, W); }
+        if (p.x > W + 18) p.x = -18;
+        if (p.x < -18) p.x = W + 18;
+
+        const scaleY = Math.cos(p.flip);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(1, Math.max(0.16, Math.abs(scaleY)));
+        ctx.fillStyle = scaleY >= 0 ? p.front : p.back;
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.roundRect(-p.w / 2, -p.h / 2, p.w, p.h, 1.2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // Effect Initialization
+    // -------------------------------------------------------------------------
     function initEffect(name) {
       currentEffect = name;
-      frame = 0;
       items = [];
-      bursts = [];
-      const W = window.innerWidth;
-      const H = window.innerHeight;
+      rockets = [];
+      sparks = [];
+      flashes = [];
+      embers = [];
+      nextFireworkAt = time + 0.25;
+      applyPresetChrome();
 
-      const preset = PRESETS[name] || PRESETS.none;
-      searchInput.placeholder = preset.placeholder;
-      searchBox.style.border = preset.border;
-      searchBox.style.boxShadow = preset.shadow;
-      badge.classList.remove('visible');
-      caption.textContent = preset.desc;
-
-      if (name === 'spring') {
-        for (let i = 0; i < 34; i++) {
+      if (name === 'fireworks') {
+        launchFirework();
+        nextFireworkAt = time + 1.35;
+      } else if (name === 'spring') {
+        for (let i = 0; i < 28; i++) {
+          const depth = rand(0.45, 1.0);
           items.push({
-            x: Math.random() * W,
-            y: Math.random() * H,
-            w: 4 + Math.random() * 5,
-            h: 4 + Math.random() * 5,
-            vy: 0.45 + Math.random() * 0.65,
-            vx: (Math.random() - 0.5) * 0.35,
-            rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.04,
-            color: Math.random() < 0.72 ? 'rgba(249, 171, 0, 0.55)' : 'rgba(217, 48, 37, 0.45)',
+            x: rand(0, W),
+            y: rand(0, H),
+            w: rand(4.5, 8.5) * depth,
+            h: rand(4.0, 7.5) * depth,
+            vx: rand(-8, 8),
+            vy: rand(18, 36) * depth,
+            rot: rand(0, Math.PI * 2),
+            vrot: rand(-1.4, 1.4),
+            tilt: rand(0, Math.PI * 2),
+            vtilt: rand(1.6, 3.2),
+            phase: rand(0, Math.PI * 2),
+            depth,
+            alpha: rand(0.32, 0.72) * depth,
+            isRed: Math.random() < 0.22,
           });
         }
-      } else if (name === 'fireworks') {
-        spawnFirework();
       } else if (name === 'lantern') {
-        for (let i = 0; i < 14; i++) {
+        // 3 depth layers sorted far -> near
+        const total = 15;
+        for (let i = 0; i < total; i++) {
+          const depth = i < 5 ? rand(0.22, 0.38) : (i < 11 ? rand(0.55, 0.78) : rand(0.85, 1.05));
           const leftSide = i % 2 === 0;
-          const x = leftSide ? (W * 0.05 + Math.random() * W * 0.24) : (W * 0.71 + Math.random() * W * 0.24);
           items.push({
-            x,
-            y: H * 0.15 + Math.random() * H * 0.95,
-            scale: 0.65 + Math.random() * 0.55,
-            vy: -(0.35 + Math.random() * 0.42),
-            phase: Math.random() * Math.PI * 2,
+            x: leftSide ? rand(W * 0.04, W * 0.28) : rand(W * 0.72, W * 0.96),
+            y: rand(H * 0.08, H * 1.08),
+            depth,
+            scale: depth * rand(0.85, 1.08),
+            vy: -(14 + depth * 22),
+            alpha: clamp(0.35 + depth * 0.62, 0.32, 0.94),
+            phase: rand(0, Math.PI * 2),
+          });
+        }
+        items.sort((a, b) => a.depth - b.depth);
+        for (let i = 0; i < 18; i++) {
+          embers.push({
+            x: rand(0, W),
+            y: rand(0, H),
+            vy: -rand(16, 34),
+            r: rand(0.9, 1.8),
+            alpha: rand(0.18, 0.45),
+            phase: rand(0, Math.PI * 2),
           });
         }
       } else if (name === 'midautumn') {
-        for (let i = 0; i < 36; i++) {
+        for (let i = 0; i < 34; i++) {
+          const isMote = i >= 20;
           items.push({
-            x: Math.random() * W,
-            y: Math.random() * H,
-            r: 2.2 + Math.random() * 2.8,
-            vx: -(0.35 + Math.random() * 0.55),
-            vy: 0.35 + Math.random() * 0.5,
-            rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.03,
-            alpha: 0.45 + Math.random() * 0.4,
+            x: rand(0, W),
+            y: rand(0, H),
+            vx: -rand(16, 34),
+            vy: rand(14, 28),
+            size: isMote ? rand(1.0, 2.0) : rand(3.0, 5.2),
+            rot: rand(0, Math.PI * 2),
+            vrot: rand(-1.2, 1.2),
+            tilt: rand(0, Math.PI * 2),
+            vtilt: rand(1.2, 2.4),
+            phase: rand(0, Math.PI * 2),
+            alpha: isMote ? rand(0.3, 0.6) : rand(0.42, 0.78),
+            isMote,
           });
         }
       } else if (name === 'petal') {
-        for (let i = 0; i < 32; i++) {
+        const tints = [
+          { base: '238, 152, 178', mid: '248, 196, 212', tip: '255, 236, 242' },
+          { base: '232, 140, 168', mid: '245, 184, 204', tip: '255, 228, 238' },
+          { base: '242, 170, 188', mid: '252, 210, 222', tip: '255, 244, 248' },
+        ];
+        for (let i = 0; i < 28; i++) {
+          const depth = rand(0.45, 1.0);
           items.push({
-            x: Math.random() * W,
-            y: Math.random() * H,
-            size: 6 + Math.random() * 6,
-            vx: 0.3 + Math.random() * 0.5,
-            vy: 0.55 + Math.random() * 0.75,
-            rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.035,
-            phase: Math.random() * Math.PI * 2,
-            color: Math.random() < 0.5 ? 'rgba(244, 143, 177, 0.55)' : 'rgba(248, 187, 208, 0.7)',
+            x: rand(0, W),
+            y: rand(0, H),
+            depth,
+            size: rand(5.5, 9.5) * depth,
+            vx: rand(14, 30) * depth,
+            vy: rand(22, 42) * depth,
+            rot: rand(0, Math.PI * 2),
+            vrot: rand(-1.3, 1.3),
+            pitch: rand(0, Math.PI * 2),
+            vpitch: rand(1.2, 2.4),
+            yaw: rand(0, Math.PI * 2),
+            vyaw: rand(0.9, 2.0),
+            phase: rand(0, Math.PI * 2),
+            alpha: rand(0.45, 0.85) * (0.65 + 0.35 * depth),
+            tint: tints[i % tints.length],
+          });
+        }
+      } else if (name === 'snow') {
+        for (let i = 0; i < 42; i++) {
+          const crystal = i < 14;
+          const depth = crystal ? rand(0.75, 1.0) : rand(0.3, 0.72);
+          items.push({
+            x: rand(0, W),
+            y: rand(0, H),
+            depth,
+            crystal,
+            r: crystal ? rand(4.2, 7.2) : rand(1.6, 3.6) * depth,
+            vx: rand(-6, 8) * depth,
+            vy: rand(16, 34) * depth,
+            rot: rand(0, Math.PI * 2),
+            vrot: rand(-0.6, 0.6),
+            phase: rand(0, Math.PI * 2),
+            alpha: crystal ? rand(0.36, 0.64) : rand(0.28, 0.62) * depth,
+          });
+        }
+      } else if (name === 'confetti') {
+        const pairs = [
+          ['#d49a3a', '#efd08a'], // Champagne gold
+          ['#d66457', '#eda49b'], // Terracotta coral
+          ['#6a9a8b', '#a8cabf'], // Sage
+          ['#6b8bb8', '#a8c0df'], // Slate blue
+          ['#c97b96', '#e6b2c4'], // Dusty rose
+        ];
+        for (let i = 0; i < 34; i++) {
+          const pair = pairs[i % pairs.length];
+          items.push({
+            x: rand(0, W),
+            y: rand(0, H),
+            w: rand(6, 10),
+            h: rand(3.2, 5.2),
+            vx: rand(-10, 10),
+            vy: rand(24, 46),
+            rot: rand(0, Math.PI * 2),
+            vrot: rand(-1.8, 1.8),
+            flip: rand(0, Math.PI * 2),
+            vflip: rand(2.2, 4.4),
+            phase: rand(0, Math.PI * 2),
+            alpha: rand(0.55, 0.85),
+            front: pair[0],
+            back: pair[1],
           });
         }
       }
     }
 
-    function loop() {
-      frame++;
-      const dpr = window.devicePixelRatio || 1;
-      const W = window.innerWidth;
-      const H = window.innerHeight;
-      const targetW = Math.round(W * dpr);
-      const targetH = Math.round(H * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (!reducedMotion) {
+        time += dt;
       }
+
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      if (currentEffect === 'spring') {
-        const sway1 = Math.sin(frame * 0.024) * 0.06;
-        const sway2 = Math.sin(frame * 0.024 + 1.4) * 0.06;
-        drawLanternTop(Math.max(88, W * 0.09), 0, 1.0, sway1);
-        drawLanternTop(Math.max(176, W * 0.16), 0, 0.72, sway2);
-        drawLanternTop(Math.min(W - 88, W * 0.91), 0, 1.0, -sway1);
-        drawLanternTop(Math.min(W - 176, W * 0.84), 0, 0.72, -sway2);
-
-        for (const p of items) {
-          p.x += p.vx + Math.sin(frame * 0.02 + p.rot) * 0.25;
-          p.y += p.vy;
-          p.rot += p.vrot;
-          if (p.y > H + 12) { p.y = -12; p.x = Math.random() * W; }
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * 0.75);
-          ctx.restore();
-        }
-      } else if (currentEffect === 'fireworks') {
-        if (frame % 75 === 0) spawnFirework();
-        for (let b = bursts.length - 1; b >= 0; b--) {
-          const sparks = bursts[b];
-          let alive = false;
-          for (const s of sparks) {
-            s.x += s.vx;
-            s.y += s.vy;
-            s.vx *= 0.975;
-            s.vy = s.vy * 0.975 + 0.022;
-            s.alpha -= 0.014;
-            if (s.alpha > 0.02) {
-              alive = true;
-              ctx.globalAlpha = s.alpha;
-              ctx.fillStyle = s.color;
-              ctx.beginPath();
-              ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
-          ctx.globalAlpha = 1;
-          if (!alive) bursts.splice(b, 1);
-        }
+      if (currentEffect === 'fireworks') {
+        updateAndDrawFireworks(reducedMotion ? 0 : dt);
+      } else if (currentEffect === 'spring') {
+        updateAndDrawSpring(reducedMotion ? 0 : dt);
       } else if (currentEffect === 'lantern') {
-        for (const l of items) {
-          l.y += l.vy;
-          const dx = Math.sin(frame * 0.02 + l.phase) * 0.4;
-          l.x += dx;
-          if (l.y < -80) {
-            l.y = H + 60;
-          }
-          const s = l.scale;
-          ctx.save();
-          ctx.translate(l.x, l.y);
-          const glow = ctx.createRadialGradient(0, 6 * s, 2, 0, 6 * s, 38 * s);
-          glow.addColorStop(0, 'rgba(255, 193, 7, 0.34)');
-          glow.addColorStop(1, 'rgba(255, 152, 0, 0)');
-          ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(0, 6 * s, 38 * s, 0, Math.PI * 2);
-          ctx.fill();
-
-          const grad = ctx.createLinearGradient(0, -24 * s, 0, 22 * s);
-          grad.addColorStop(0, '#f29900');
-          grad.addColorStop(0.55, '#ffb74d');
-          grad.addColorStop(1, '#fff3cd');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.moveTo(-15 * s, -18 * s);
-          ctx.quadraticCurveTo(0, -28 * s, 15 * s, -18 * s);
-          ctx.lineTo(10 * s, 18 * s);
-          ctx.lineTo(-10 * s, 18 * s);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.fillStyle = 'rgba(255, 248, 225, 0.9)';
-          ctx.beginPath();
-          ctx.arc(0, 14 * s, 3.5 * s, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
+        updateAndDrawLanterns(reducedMotion ? 0 : dt);
       } else if (currentEffect === 'midautumn') {
-        // Warm full moon in top-right corner
-        const mx = W - 150;
-        const my = 128;
-        const halo = ctx.createRadialGradient(mx, my, 24, mx, my, 128);
-        halo.addColorStop(0, 'rgba(251, 188, 4, 0.24)');
-        halo.addColorStop(0.5, 'rgba(251, 188, 4, 0.08)');
-        halo.addColorStop(1, 'rgba(251, 188, 4, 0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(mx, my, 128, 0, Math.PI * 2);
-        ctx.fill();
-
-        const moonGrad = ctx.createRadialGradient(mx - 12, my - 12, 8, mx, my, 46);
-        moonGrad.addColorStop(0, '#fff9db');
-        moonGrad.addColorStop(0.75, '#fde293');
-        moonGrad.addColorStop(1, '#f9c74f');
-        ctx.fillStyle = moonGrad;
-        ctx.beginPath();
-        ctx.arc(mx, my, 46, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Soft drifting cloud ribbon
-        const cloudX = mx - 54 + Math.sin(frame * 0.012) * 14;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.beginPath();
-        ctx.roundRect(cloudX, my + 24, 96, 16, 8);
-        ctx.fill();
-
-        // Osmanthus petals drifting diagonally
-        for (const p of items) {
-          p.x += p.vx;
-          p.y += p.vy + Math.sin(frame * 0.03 + p.rot) * 0.18;
-          p.rot += p.vrot;
-          if (p.y > H + 12 || p.x < -12) {
-            p.x = Math.random() * W * 1.2;
-            p.y = -12;
-          }
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.fillStyle = `rgba(235, 179, 52, ${p.alpha})`;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, p.r * 1.3, p.r * 0.75, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
+        updateAndDrawMidAutumn(reducedMotion ? 0 : dt);
       } else if (currentEffect === 'petal') {
-        for (const p of items) {
-          p.x += p.vx + Math.sin(frame * 0.025 + p.phase) * 0.45;
-          p.y += p.vy;
-          p.rot += p.vrot;
-          if (p.y > H + 16) { p.y = -16; p.x = Math.random() * W; }
-          if (p.x > W + 16) { p.x = -16; }
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.scale(1, 0.55 + Math.abs(Math.sin(frame * 0.03 + p.phase)) * 0.45);
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, p.size, p.size * 0.58, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
+        updateAndDrawPetals(reducedMotion ? 0 : dt);
+      } else if (currentEffect === 'snow') {
+        updateAndDrawSnow(reducedMotion ? 0 : dt);
+      } else if (currentEffect === 'confetti') {
+        updateAndDrawConfetti(reducedMotion ? 0 : dt);
       }
 
-      rafId = requestAnimationFrame(loop);
+      requestAnimationFrame(loop);
     }
+
+    // Click empty background to launch a firework in fireworks mode
+    document.addEventListener('click', (e) => {
+      if (currentEffect !== 'fireworks') return;
+      if (e.target.closest('.preview-bar, .search-box, .shortcuts-grid, .brand-logo')) return;
+      launchFirework(e.clientX, Math.min(e.clientY, H * 0.62));
+    });
 
     document.getElementById('switcher').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-effect]');
       if (!btn) return;
-      document.querySelectorAll('#switcher button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#switcher button[data-effect]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       initEffect(btn.dataset.effect);
     });
 
-    initEffect('spring');
-    loop();
+    modeToggle.addEventListener('click', () => {
+      isDark = !isDark;
+      document.documentElement.dataset.mode = isDark ? 'dark' : 'light';
+      modeToggle.textContent = isDark ? '浅色模式' : '深色模式';
+      applyPresetChrome();
+    });
+
+    initEffect('fireworks');
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>

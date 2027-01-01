@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "timezone": "+08:00",
+  "default": {
+    "enabled": false,
+    "id": "default",
+    "startAt": "2027-01-01T00:00:00+08:00",
+    "endAt": "2027-12-31T23:59:59+08:00",
+    "placeholder": "搜索或输入网址",
+    "doodleImageUrl": "",
+    "effect": "none",
+    "searchBox": {
+      "background": "#ffffff",
+      "borderColor": "",
+      "borderWidth": "0px",
+      "borderRadius": "24px",
+      "shadow": "0 1px 6px 0 rgba(32, 33, 36, 0.28)"
+    }
+  },
+  "schedules": [
+    {
+      "id": "newyear-2027",
+      "name": "2027 元旦",
+      "startAt": "2027-01-01T00:00:00+08:00",
+      "endAt": "2027-01-03T23:59:59+08:00",
+      "placeholder": "2027 新年快乐，搜索或输入网址",
+      "doodleImageUrl": "",
+      "effect": "fireworks",
+      "searchBox": {
+        "background": "#ffffff",
+        "borderColor": "rgba(206, 146, 56, 0.28)",
+        "borderWidth": "1px",
+        "borderRadius": "24px",
+        "shadow": "0 4px 20px rgba(206, 146, 56, 0.12), 0 1px 4px rgba(32, 33, 36, 0.08)"
+      }
+    },
+    {
+      "id": "spring-2027",
+      "name": "2027 春节（除夕至初七）",
+      "startAt": "2027-02-05T00:00:00+08:00",
+      "endAt": "2027-02-12T23:59:59+08:00",
+      "placeholder": "新春快乐，搜点什么…",
+      "doodleImageUrl": "",
+      "effect": "spring",
+      "searchBox": {
+        "background": "#ffffff",
+        "borderColor": "rgba(196, 52, 42, 0.24)",
+        "borderWidth": "1px",
+        "borderRadius": "24px",
+        "shadow": "0 4px 20px rgba(196, 52, 42, 0.09), 0 1px 4px rgba(32, 33, 36, 0.08)"
+      }
+    },
+    {
+      "id": "lantern-2027",
+      "name": "2027 元宵节",
+      "startAt": "2027-02-19T00:00:00+08:00",
+      "endAt": "2027-02-21T23:59:59+08:00",
+      "placeholder": "元宵喜乐，搜点什么…",
+      "doodleImageUrl": "",
+      "effect": "lantern",
+      "searchBox": {
+        "background": "#ffffff",
+        "borderColor": "rgba(214, 134, 42, 0.26)",
+        "borderWidth": "1px",
+        "borderRadius": "24px",
+        "shadow": "0 4px 20px rgba(214, 134, 42, 0.10), 0 1px 4px rgba(32, 33, 36, 0.08)"
+      }
+    },
+    {
+      "id": "qingming-2027",
+      "name": "2027 春日落樱",
+      "startAt": "2027-04-04T00:00:00+08:00",
+      "endAt": "2027-04-06T23:59:59+08:00",
+      "placeholder": "春风十里，搜索或输入网址",
+      "doodleImageUrl": "",
+      "effect": "petal",
+      "searchBox": {
+        "background": "#ffffff",
+        "borderColor": "rgba(216, 136, 162, 0.26)",
+        "borderWidth": "1px",
+        "borderRadius": "24px",
+        "shadow": "0 4px 20px rgba(216, 136, 162, 0.10), 0 1px 4px rgba(32, 33, 36, 0.08)"
+      }
+    },
+    {
+      "id": "midautumn-2027",
+      "name": "2027 中秋节",
+      "startAt": "2027-09-14T00:00:00+08:00",
+      "endAt": "2027-09-16T23:59:59+08:00",
+      "placeholder": "但愿人长久，搜索或输入网址",
+      "doodleImageUrl": "",
+      "effect": "midautumn",
+      "searchBox": {
+        "background": "#ffffff",
+        "borderColor": "rgba(198, 158, 76, 0.28)",
+        "borderWidth": "1px",
+        "borderRadius": "24px",
+        "shadow": "0 4px 20px rgba(198, 158, 76, 0.11), 0 1px 4px rgba(32, 33, 36, 0.08)"
+      }
+    },
+    {
+      "id": "nationalday-2027",
+      "name": "2027 国庆节",
+      "startAt": "2027-10-01T00:00:00+08:00",
+      "endAt": "2027-10-07T23:59:59+08:00",
+      "placeholder": "国庆快乐，搜索或输入网址",
+      "doodleImageUrl": "",
+      "effect": "fireworks",
+      "searchBox": {
+        "background": "#ffffff",
+        "borderColor": "rgba(206, 146, 56, 0.28)",
+        "borderWidth": "1px",
+        "borderRadius": "24px",
+        "shadow": "0 4px 20px rgba(206, 146, 56, 0.12), 0 1px 4px rgba(32, 33, 36, 0.08)"
+      }
+    },
+    {
+      "id": "winter-2027",
+      "name": "2027 冬日细雪",
+      "startAt": "2027-12-24T00:00:00+08:00",
+      "endAt": "2027-12-26T23:59:59+08:00",
+      "placeholder": "瑞雪迎冬，搜索或输入网址",
+      "doodleImageUrl": "",
+      "effect": "snow",
+      "searchBox": {
+        "background": "#ffffff",
+        "borderColor": "rgba(126, 162, 198, 0.28)",
+        "borderWidth": "1px",
+        "borderRadius": "24px",
+        "shadow": "0 4px 18px rgba(126, 162, 198, 0.10), 0 1px 4px rgba(32, 33, 36, 0.08)"
+      }
+    },
+    {
+      "id": "newyear-2028",
+      "name": "2028 跨年元旦",
+      "startAt": "2027-12-31T00:00:00+08:00",
+      "endAt": "2028-01-03T23:59:59+08:00",
+      "placeholder": "2028 新年快乐，搜索或输入网址",
+      "doodleImageUrl": "",
+      "effect": "fireworks",
+      "searchBox": {
+        "background": "#ffffff",
+        "borderColor": "rgba(206, 146, 56, 0.28)",
+        "borderWidth": "1px",
+        "borderRadius": "24px",
+        "shadow": "0 4px 20px rgba(206, 146, 56, 0.12), 0 1px 4px rgba(32, 33, 36, 0.08)"
+      }
+    }
+  ]
+}

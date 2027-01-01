@@ -1,0 +1,38 @@
+name: Holiday NTP Auto-Switch
+
+on:
+  schedule:
+    # Run daily at 00:05 Asia/Shanghai (16:05 UTC)
+    - cron: '5 16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-holiday:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sync remote-config.json with holiday-schedule.json
+        run: node scripts/sync-holiday-config.mjs
+
+      - name: Commit and push if changed
+        run: |
+          if git diff --quiet remote-config.json; then
+            echo "No holiday state change today."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add remote-config.json
+          EFFECT=$(node -e "const c=require('./remote-config.json'); console.log(c.ntp.enabled ? c.ntp.id + ' (' + c.ntp.effect + ')' : 'off')")
+          git commit -m "chore(holiday): auto-switch NTP config to ${EFFECT}"
+          git push
