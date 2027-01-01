@@ -11,20 +11,20 @@
     "dismissible": true
   },
   "ntp": {
-    "enabled": false,
-    "id": "festival-2026-01",
-    "startAt": "2026-01-01T00:00:00+08:00",
-    "endAt": "2026-12-31T23:59:59+08:00",
-    "placeholder": "搜索或输入网址",
+    "enabled": true,
+    "id": "newyear-2027-01",
+    "startAt": "2027-01-01T00:00:00+08:00",
+    "endAt": "2027-01-03T23:59:59+08:00",
+    "placeholder": "2027 新年快乐，搜索或输入网址",
     "doodleImageUrl": "",
-    "effect": "none",
+    "effect": "fireworks",
     "_availableEffects": ["none", "spring", "fireworks", "lantern", "midautumn", "petal", "snow", "confetti"],
     "searchBox": {
       "background": "#ffffff",
-      "borderColor": "",
-      "borderWidth": "0px",
+      "borderColor": "rgba(234, 67, 53, 0.28)",
+      "borderWidth": "1.5px",
       "borderRadius": "24px",
-      "shadow": "0 1px 6px 0 rgba(32, 33, 36, 0.28)"
+      "shadow": "0 4px 18px rgba(251, 188, 4, 0.18), 0 1px 6px rgba(32, 33, 36, 0.14)"
     }
   }
 }
